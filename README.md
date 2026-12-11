@@ -13,6 +13,6 @@ A collection of my LabVIEW laboratory projects.
 1. Install [NI LabVIEW](https://www.ni.com/labview).
 2. Clone the repository:
    ```bash
-   git clone https://github.com/<your-username>/labview-projects.git
+   git clone https://github.com/anjithU/labview-projects.git
    ```
 3. Open the `.lvproj` file in the lab folder you want to run.
