@@ -1,0 +1,8 @@
+# LabVIEW generated / per-user files
+*.aliases
+*.lvlps
+.*.UserState/
+*.lvprojstate
+
+# Build output
+builds/
