@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab 7 walkthrough</title>
+<meta name="claude:search" content="A click-by-click interactive walkthrough of LabVIEW Lab 7: radio buttons that switch a graph between displacement and velocity, property nodes that change axis labels and scale limits, a settings window built as a subVI that opens its own front panel, and moving an LED through a user sequence with control references. Mock block diagrams, a terminal checklist per step, and live demos of property nodes and the LED sequence.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning, a patient lab partner who names every terminal
+   IDEA the LabVIEW block diagram itself: white grid, loops as thick grey frames, wires coloured by data type
+   PICTURE a mock diagram per step that grows as you build, the next object ringed in yellow
+   COLOUR white diagram, grey panel #d6d6d6, ink #16181c; blue integer, orange double, green boolean, pink string
+   TYPE IBM Plex Sans 700 + Plex Sans, Plex Mono for values
+   LAYOUT laptop: step list left, diagram + instructions + terminal check right; phone: diagram first, list last */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121417);--ink:light-dark(#16181c,#e9ebee);--mute:light-dark(#5b6068,#a2a8b1);--panel:light-dark(#d6d6d6,#2a2d31);--panel2:light-dark(#c4c4c4,#383c41);--grid:light-dark(#eef1f5,#1b1e22);--line:light-dark(#d9dde3,#30343a);--int:light-dark(#1a4ad6,#6f96ff);--dbl:light-dark(#e06c00,#ff9a3d);--bool:light-dark(#0a8a2a,#3fcf68);--str:light-dark(#d4359b,#ff6cc4);--fn:light-dark(#fdf6d8,#3a3520);--fnl:light-dark(#8a7a2a,#c9b45a);--loop:light-dark(#8b8f96,#7b8088);--hi:#ffcc00;--warn:light-dark(#fff3cd,#3a3218);--clu:light-dark(#8b5a2b,#c98a50);--err:light-dark(#a08a00,#d8c040)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(22px,4vw,52px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,4.4vw,46px);line-height:1.05;letter-spacing:-.02em;margin:0 0 10px;text-wrap:balance}
+h2{font-size:clamp(24px,3vw,30px);line-height:1.1;margin:0 0 8px;text-wrap:balance}
+h3{font-size:18px;margin:0 0 6px}
+p{margin:0 0 12px;max-width:68ch}
+.lead{color:var(--mute);font-size:17px}
+.key{display:flex;flex-wrap:wrap;gap:10px 18px;margin-top:12px;font-size:14px}
+.key span{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.key i{display:inline-block;width:26px;height:18px;border-radius:3px;background:var(--bg)}
+.lay{display:grid;grid-template-columns:minmax(0,17em) minmax(0,1fr);gap:24px;align-items:start;margin-top:16px}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:3px}
+.steps button{width:100%;text-align:left;display:grid;grid-template-columns:28px minmax(0,1fr);gap:8px;align-items:center;min-height:44px;padding:5px 10px;border:1px solid transparent;border-radius:8px;background:none;color:var(--ink);font:inherit;font-size:15px;cursor:pointer}
+.steps button:hover{background:var(--grid)}
+.steps button.cur{border-color:var(--ink);background:var(--grid);font-weight:600}
+.steps .b{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;background:var(--grid);border:1px solid var(--line)}
+.steps .ok .b{background:var(--bool);color:#fff;border-color:var(--bool)}
+.task{font-size:13px;color:var(--mute);font-weight:600;margin:10px 0 2px 10px}
+.win{border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.bar{display:flex;justify-content:space-between;gap:8px;padding:7px 12px;font-size:13px;font-weight:600;background:var(--panel2);border-bottom:1px solid var(--line)}
+.scene{overflow-x:auto}
+.scene.bd{background:var(--bg);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:16px 16px}
+.scene.fp{background:var(--panel)}
+.scene svg{display:block;width:100%;min-width:620px;height:auto}
+svg text{font:13px "IBM Plex Sans",sans-serif;fill:var(--ink)}
+svg .m{font:500 12px "IBM Plex Mono",monospace}
+.hi{stroke:var(--hi)!important;stroke-width:4!important;animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{50%{stroke-opacity:.15}}
+@media(prefers-reduced-motion:reduce){.hi{animation:none}}
+.crumbs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:14px 0 6px}
+.crumbs span{background:var(--grid);border:1px solid var(--line);border-radius:6px;padding:3px 9px;font-size:14px;font-weight:500;white-space:nowrap}
+.crumbs i{font-style:normal;color:var(--mute)}
+.why{font-size:15px;color:var(--mute);border-left:4px solid var(--int);padding-left:12px;margin-top:12px}
+.warn{font-size:15px;background:var(--warn);border-radius:8px;padding:10px 12px;margin-top:12px}
+table{border-collapse:collapse;width:100%;font-size:14px;margin-top:12px}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--mute)}
+.sw{display:inline-block;width:22px;height:14px;border-radius:2px;vertical-align:middle;margin-right:6px;background:var(--bg)}
+.nav{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
+button.p{font:inherit;font-size:16px;min-height:44px;border-radius:8px;padding:0 18px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button.p.go{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
+button.p.on{outline:3px solid var(--int)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--int);outline-offset:2px}
+.demos{display:grid;gap:22px;margin-top:12px}
+.demo{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;grid-template-columns:minmax(0,17em) minmax(0,1fr);gap:18px}
+.ctl label{display:block;font-size:14px;font-weight:600}
+input[type=range]{width:100%;height:32px;accent-color:var(--int)}
+.fig{position:relative;height:220px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.small{font-size:14px;color:var(--mute)}
+.out{font:500 15px "IBM Plex Mono",monospace}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+@media(max-width:600px){table{font-size:13px}th,td{padding:5px 4px}}
+@media(max-width:780px){.lay{grid-template-columns:minmax(0,1fr)}.lay>div:first-child{order:2}.demo{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header class="band" style="padding-bottom:6px"><div class="wrap">
+<h1>Lab 7: references, property and invoke nodes</h1>
+<p class="lead">Three tasks, 12 steps. New colours: a control reference wire is thin dark teal, and property nodes are yellow boxes with a list of properties. Each step names every terminal, its kind and its colour.</p>
+<div class="key">
+<span><i style="border:3px solid var(--int)"></i>thick border = control (input)</span>
+<span><i style="border:1.5px solid var(--int)"></i>thin border = indicator (output)</span>
+<span><i style="border:1px solid var(--int);background:var(--grid)"></i>no frame, value inside = constant</span>
+<span><i style="background:var(--int)"></i>blue integer</span><span><i style="background:var(--dbl)"></i>orange double</span><span><i style="background:var(--bool)"></i>green Boolean</span><span><i style="background:var(--str)"></i>pink string</span>
+</div>
+</div></header>
+
+<section class="band" style="padding-top:8px"><div class="wrap lay">
+<div><ol class="steps" id="list" aria-label="Steps"></ol></div>
+<div>
+ <div class="win"><div class="bar"><span id="wt"></span><span id="sn"></span></div><div class="scene bd" id="sc"></div></div>
+ <h2 id="st" style="margin-top:18px"></h2>
+ <div class="crumbs" id="cr"></div>
+ <p id="sd"></p>
+ <div class="warn" id="sx" hidden></div>
+ <table id="tt"><thead><tr><th>Terminal</th><th>Kind</th><th>Colour</th><th>How to get it</th></tr></thead><tbody></tbody></table>
+ <div class="why" id="sw"></div>
+ <div class="nav"><button class="p" id="prev">← Back</button><button class="p go" id="next">Done, next step →</button></div>
+</div>
+</div></section>
+
+<section class="band" style="background:var(--panel)"><div class="wrap">
+<h2>Try the programs before you build them</h2>
+<div class="demos">
+ <div class="demo">
+  <div>
+   <h3>Tasks 1 and 2: one graph, two measurements</h3>
+   <div class="seg" role="radiogroup"><button class="p on" id="r1">● Pomiar 1: displacement</button><button class="p" id="r2">● Pomiar 2: velocity</button></div>
+   <div class="ctl"><label for="wz">Wartość zadana (slider): <span id="wzv">0.0</span> m</label><input type="range" id="wz" min="-10" max="10" step="0.1" value="0"></div>
+   <div class="ctl"><label for="fs">Sampling frequency (Settings window): <span id="fsv">20</span> Hz</label><input type="range" id="fs" min="5" max="50" value="20"></div>
+   <div class="ctl"><label for="mx">Slider range max (Settings window): <span id="mxv">10</span></label><input type="range" id="mx" min="1" max="20" value="10"></div>
+   <div class="out" id="pn" style="font-size:13px;white-space:pre-wrap"></div>
+  </div>
+  <div class="fig" style="height:260px"><svg id="pg"></svg></div>
+ </div>
+ <div class="demo">
+  <div>
+   <h3>Task 3: move the LED through a sequence</h3>
+   <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px">
+    <label class="small">pos. 1<input id="q1" type="number" min="1" max="4" value="1" style="width:100%;font:16px 'IBM Plex Mono';min-height:40px"></label>
+    <label class="small">pos. 2<input id="q2" type="number" min="1" max="4" value="3" style="width:100%;font:16px 'IBM Plex Mono';min-height:40px"></label>
+    <label class="small">pos. 3<input id="q3" type="number" min="1" max="4" value="2" style="width:100%;font:16px 'IBM Plex Mono';min-height:40px"></label>
+    <label class="small">pos. 4<input id="q4" type="number" min="1" max="4" value="4" style="width:100%;font:16px 'IBM Plex Mono';min-height:40px"></label>
+   </div>
+   <div class="seg" style="margin-top:10px"><button class="p go" id="lrun">▶ Run sequence</button></div>
+   <p class="small">Each step indexes the array of four LED references and writes Value = True to that one, False to the others.</p>
+  </div>
+  <div><div style="display:flex;gap:18px;justify-content:center;margin-top:10px" id="leds"></div><div class="out" id="lout" style="margin-top:12px;text-align:center"></div></div>
+ </div>
+</div>
+</div></section>
+<section class="band"><div class="wrap">
+<h2>Review question answers</h2>
+<p><b>1. Reference:</b> a pointer to an object such as a front-panel control, a VI or a file. It lets code (even in a subVI) read and change that object's properties or call its methods. Create one with right-click › Create › Reference.</p>
+<p><b>2. Property Node:</b> reads or writes properties of an object: value, visible, disabled, colour, scale limits, axis labels… Inputs: reference, error in, the values to write. Outputs: reference out, error out, the values read. Properties run top to bottom.</p>
+<p><b>3. Invoke Node:</b> calls a method (an action) on an object: Reinitialize to Default, Export Image, FP.Open, Run VI. Inputs: reference, error in, method parameters; outputs: reference out, error out, return value.</p>
+</div></section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const K={i:'var(--int)',d:'var(--dbl)',b:'var(--bool)',s:'var(--str)',c:'var(--clu)',r:'var(--err)',e:'var(--int)',ad:'var(--dbl)',ai:'var(--int)',ab:'var(--bool)',as:'var(--str)'};
+const KN={i:'blue (integer)',d:'orange (double)',b:'green (Boolean)',s:'pink (string)',c:'brown or pink (cluster)',r:'dark yellow (error cluster)',e:'blue (enum)',ad:'orange, thick (DBL array)',ai:'blue, thick (integer array)',ab:'green, thick (Boolean array)',as:'pink, thick (string array)'};
+/* diagram primitives; every object: [type,x,y,label,dtype,text] */
+function obj(o,hi){const [t,x,y,l,k,tx]=o;const c=K[k]||'var(--fnl)';const H=hi?' class="hi"':'';
+ if(t==='loop'||t==='for'){return `<rect x="${x}" y="${y}" width="${o[3]}" height="${o[4]}" fill="none" stroke="var(--loop)" stroke-width="6"${H}/><text x="${x+4}" y="${y-6}">${o[5]}</text>`+(t==='loop'?`<rect x="${x+8}" y="${y+o[4]-26}" width="18" height="18" fill="var(--bg)" stroke="var(--int)"/><text x="${x+13}" y="${y+o[4]-12}" style="fill:var(--int)">i</text><circle cx="${x+o[3]-20}" cy="${y+o[4]-18}" r="8" fill="#c8102e"${H}/>`:`<rect x="${x+8}" y="${y+8}" width="18" height="18" fill="var(--bg)" stroke="var(--int)"/><text x="${x+12}" y="${y+22}" style="fill:var(--int)">N</text><rect x="${x+8}" y="${y+o[4]-26}" width="18" height="18" fill="var(--bg)" stroke="var(--int)"/><text x="${x+13}" y="${y+o[4]-12}" style="fill:var(--int)">i</text>`)}
+ if(t==='evt')return `<rect x="${x}" y="${y}" width="${o[3]}" height="${o[4]}" fill="none" stroke="var(--loop)" stroke-width="5" stroke-dasharray="10 3"${H}/><rect x="${x+o[3]/2-80}" y="${y-10}" width="160" height="20" fill="var(--bg)" stroke="var(--loop)"/><text x="${x+o[3]/2-74}" y="${y+5}">◂ ${o[5]} ▸</text><text x="${x+o[3]-22}" y="${y+18}">⌛</text>`;
+ if(t==='case')return `<rect x="${x}" y="${y}" width="${o[3]}" height="${o[4]}" fill="none" stroke="var(--loop)" stroke-width="5"${H}/><rect x="${x+o[3]/2-70}" y="${y-10}" width="140" height="20" fill="var(--bg)" stroke="var(--loop)"/><text x="${x+o[3]/2-64}" y="${y+5}">◂ ${o[5]} ▸</text><rect x="${x-6}" y="${y+o[4]/2-8}" width="12" height="16" fill="${K[o[6]]||'var(--bool)'}"/>`;
+ if(t==='ctl'||t==='ind')return `<rect x="${x}" y="${y}" width="44" height="26" rx="3" fill="var(--bg)" stroke="${c}" stroke-width="${t==='ctl'?3.5:1.5}"${H}/><text x="${x+7}" y="${y+18}" class="m" style="fill:${c}">${tx}</text><text x="${x-2}" y="${y-6}">${l}</text>`;
+ if(t==='const')return `<rect x="${x}" y="${y}" width="${Math.max(30,tx.length*8+12)}" height="22" fill="var(--grid)" stroke="${c}"${H}/><text x="${x+6}" y="${y+16}" class="m" style="fill:${c}">${tx}</text>`;
+ if(t==='fn')return `<rect x="${x}" y="${y}" width="${o[5]||40}" height="34" rx="3" fill="var(--fn)" stroke="var(--fnl)"${H}/><text x="${x+5}" y="${y+21}" style="font-size:12px">${l}</text>`;
+ if(t==='tri')return `<path d="M${x} ${y} L${x+34} ${y+16} L${x} ${y+32}Z" fill="var(--fn)" stroke="var(--fnl)"${H}/><text x="${x+4}" y="${y+21}" style="font-size:12px">${l}</text>`;
+ if(t==='sr')return `<rect x="${x}" y="${y}" width="14" height="16" fill="${c}"${H}/><path d="M${x+3} ${y+(l==='L'?5:11)} l4 ${l==='L'?6:-6} l4 ${l==='L'?-6:6}" stroke="#fff" fill="none"/>`;
+ if(t==='txt')return `<text x="${x}" y="${y}" style="fill:var(--mute)">${l}</text>`;
+ return ''}
+function draw(st){const objs=st.o,hi=st.h??-1;
+ const w=(st.w||[]).map(([d,k])=>`<path d="${d}" fill="none" stroke="${K[k]}" stroke-width="${k.length>1?5:(k==='s'||k==='d'||k==='c'||k==='r'?3:2)}"/>`).join('');
+ return `<svg viewBox="0 0 680 360">${w}${objs.map((o,k)=>obj(o,k===hi)).join('')}</svg>`}
+
+const LOOP=['loop',90,40,520,290,'While Loop'];
+const STOPc=['ctl',540,280,'stop','b','TF'];
+const PANEL=(items,hi)=>({fp:1,o:items,h:hi});
+
+const STAR=[1,2];K.q='#2a7f86';KN.q='dark teal (reference)';
+const PN=(x,y,rows,hi)=>['fn',x,y,rows,0,170];
+const C1o=[LOOP,STOPc,['ctl',120,70,'Radio Buttons','i','U16'],['ctl',120,170,'Wartość zadana','d','DBL'],['case',230,90,220,190,'"Pomiar 1", Default','i'],['ind',480,160,'Waveform Chart','d','📈']];
+const C1w=[['M164 83 H200 V185 H224','i'],['M164 183 H260','d'],['M260 183 H450','d'],['M450 183 V173 H480','d']];
+const C2o=C1o.concat([['sr',83,250,'L','d'],['sr',603,250,'R','d'],['tri',300,220,'−'],['tri',370,220,'÷dt']]);
+const C2w=C1w.concat([['M97 258 H280 V244 H300','d'],['M200 183 V228 H300','d'],['M334 236 H370','d'],['M200 183 V300 H590 V258 H603','d']]);
+const C3o=C1o.concat([['const',260,130,'','s','"Displacement [m]"'],['fn',470,60,'Chart: YScale.Name',0,140],['const',260,230,'','s','"Time [s]"']]);
+const C3w=C1w.concat([['M420 141 H450 V77 H470','s']]);
+const T2o=[LOOP,STOPc,['ctl',120,70,'Settings','b','TF'],['case',200,100,330,170,'True',''],['fn',240,150,'Lab7_config.vi',0,100],['fn',400,120,'Slider: Scale.Max',0,120],['fn',400,190,'⌛ Wait (1000/f)',0,110]];
+const T2w=[['M164 83 H180 V185 H194','b'],['M340 160 H380 V137 H400','d'],['M340 175 H380 V207 H400','d']];
+const R1o=[['ctl',40,80,'LED 1 ref','q','◇'],['ctl',40,140,'LED 2 ref','q','◇'],['ctl',40,200,'LED 3 ref','q','◇'],['ctl',40,260,'LED 4 ref','q','◇'],['fn',160,150,'Build Array',0,70],['for',280,70,300,240,'For Loop'],['ctl',160,250,'pos 1..4 array','ai','[I32]'],['fn',360,150,'Index Array',0,80],['fn',470,140,'Value (write)',0,100]];
+const R1w=[['M84 93 H120 V160 H160','q'],['M84 153 H160','q'],['M84 213 H120 V175 H160','q'],['M84 273 H130 V180 H160','q'],['M230 167 H360','q'],['M204 263 H280','ai'],['M280 263 H340 V180 H360','i'],['M440 167 H470','q']];
+const S=[
+[1,'Front panel: radio buttons, slider, chart','Lab7_zad1.vi Front Panel',PANEL([['ctl',40,60,'Radio Buttons: Pomiar 1 / Pomiar 2','i','◉'],['ctl',40,170,'Wartość zadana (vertical slide)','d','DBL'],['ind',330,80,'Waveform Chart','d','📈'],['ctl',330,250,'stop','b','TF']],0),['Modern › Boolean › Radio Buttons','Numeric › Vertical Pointer Slide','Graph › Waveform Chart'],'New VI Lab7_zad1.vi. Radio Buttons: rename the two options Pomiar 1 (displacement) and Pomiar 2 (velocity). A Vertical Pointer Slide named Wartość zadana, range −10…10. A Waveform Chart.',[['Radio Buttons','Control','i','Blue (U16 enum-like), not green'],['Wartość zadana','Control','d','Orange DBL'],['Waveform Chart','Indicator','d','Orange']],'Radio Buttons is a container; its terminal is one blue number that says which option is on.','The Radio Buttons terminal is blue even though it lives in the Boolean palette. That is correct.'],
+[1,'Loop and a Case on the radio buttons','Lab7_zad1.vi Block Diagram',{o:C1o,w:C1w,h:4},['Structures › While Loop','Structures › Case Structure','wire Radio Buttons to the selector'],'While Loop with Wait 50 ms. Wire Radio Buttons to a Case Structure: the cases are named "Pomiar 1" and "Pomiar 2". In "Pomiar 1" wire the slider value straight to the chart.',[['Radio Buttons','Control','i','Wired to the case selector'],['case output','Tunnel','d','Orange, must be wired in both cases']],'Selector labels match the option names, so the diagram reads like the panel.'],
+[1,'Velocity from displacement','Lab7_zad1.vi Block Diagram',{o:C2o,w:C2w,h:8},['border › Add Shift Register','Numeric › Subtract, Divide'],'Keep the previous slider value in a shift register. In "Pomiar 2": v = (x − x_prev) ÷ dt, with dt = 0.05 s. Wire v to the chart output tunnel.',[['shift register','Loop terminal','d','Orange'],['dt','Constant','d','0.05 (= 50 ms)'],['velocity','Wire','d','Orange']],'This is a backward-difference derivative: the same idea as measuring speed from an encoder in Ex 4.'],
+[1,'Property Node changes the axis labels','Lab7_zad1.vi Block Diagram',{o:C3o,w:C3w,h:7},['right-click the chart terminal','Create › Property Node','Y Scale › Name Label › Text','right-click › Change All To Write'],'Create a Property Node for the chart: Y Scale › Name Label › Text. Drag it taller and add X Scale › Name Label › Text. Change All To Write. In each case, wire string constants: "Displacement [m]" or "Velocity [m/s]", and "Time [s]".',[['Property Node','Property, write','s','Yellow node; inputs on the left when writing'],['label strings','Constant','s','Pink: take String Constant from Programming › String'],['History Data','Property, write','d','Optional: write an empty array to clear the chart when switching']],'A Property Node created from a terminal is linked to that object, no reference wire needed.','Create › Constant on the property input gives the right type (string) because the property already knows it. Do not use a numeric constant.'],
+[2,'Build the Settings window (a subVI)','Lab7_config.vi Front Panel',PANEL([['ctl',40,60,'f [Hz]','d','DBL'],['ctl',40,140,'Min','d','DBL'],['ctl',40,210,'Max','d','DBL'],['ctl',300,140,'OK','b','TF'],['ctl',380,140,'Cancel','b','TF']],0),['File › New VI','Numeric Controls f, Min, Max','Boolean › OK Button, Cancel Button'],'New VI Lab7_config.vi. Controls for sampling frequency, slider Min and Max, plus OK and Cancel buttons. Inside: a While Loop with an Event Structure that ends on OK or Cancel. Wire f, Min, Max and OK to the connector pane (outputs: copy each to an indicator, or use the controls themselves as outputs).',[['f, Min, Max','Control','d','Orange'],['OK, Cancel','Control','b','Latch when released']],'The subVI waits for the user; the main VI pauses meanwhile, like a dialog.'],
+[2,'Make the subVI open as a window','Lab7_config.vi',{o:[['txt',40,70,'File › VI Properties › Window Appearance › Customize…'],['txt',40,110,'Tick: Show front panel when called'],['txt',40,150,'Tick: Close afterwards if originally closed'],['txt',40,190,'Window appearance: Dialog'],['txt',40,230,'Edit the icon: SET']],h:-1},['File › VI Properties','Window Appearance','Customize'],'Set these window options so calling the subVI pops up its panel and closes it when it returns.',[],'This is the simplest way to show a settings window. The manual’s solution does the same through FP.Open / FP.Close Invoke Nodes.'],
+[2,'Call it from the main VI','Lab7_zad2.vi Block Diagram',{o:T2o,w:T2w,h:4},['add a Settings button','Case on Settings','drop Lab7_config.vi inside True'],'Save Lab7_zad1 as Lab7_zad2. Add a Settings button. In its True case call Lab7_config.vi. Keep f, Min, Max in shift registers so they persist between calls.',[['Settings','Control','b','Latch when released'],['Lab7_config.vi','SubVI','d','Outputs orange values']],'In the False case, pass the shift register values straight through.'],
+[2,'Apply the settings with property nodes','Lab7_zad2.vi Block Diagram',{o:T2o,w:T2w,h:5},['right-click slider terminal','Create › Property Node','Scale › Range › Maximum / Minimum','Change All To Write'],'Property Node on Wartość zadana: Scale › Range › Minimum and Maximum (write). Wait (ms) = 1000 ÷ f.',[['Scale.Minimum / Maximum','Property, write','d','Orange inputs'],['Wait input','Input','i','1000/f; red coercion dot is fine']],'Property Nodes run every pass: fine here, but move them inside the True case if you want them only after Settings.'],
+[3,'Four LEDs and a sequence','Lab7_zad3.vi Front Panel',PANEL([['ind',40,80,'LED 1','b','TF'],['ind',140,80,'LED 2','b','TF'],['ind',240,80,'LED 3','b','TF'],['ind',340,80,'LED 4','b','TF'],['ctl',40,200,'pos 1..4 (array)','ai','[I32]'],['ctl',300,200,'step [ms]','i','I32']],4),['Boolean › Round LED ×4','Array shell + Numeric Control (I32)'],'New VI Lab7_zad3.vi. Four Round LEDs in a row (OFF positions 1–4). An array of four I32 controls for the sequence (values 1 to 4) and a step time control.',[['LED 1–4','Indicator','b','Green Round LEDs'],['pos array','Control','ai','Thick blue'],['step [ms]','Control','i','Blue']],'The manual shows the sequence as four separate integer controls; an array of four is easier to loop over. Either works.'],
+[3,'Build an array of references','Lab7_zad3.vi Block Diagram',{o:R1o,w:R1w.slice(0,5),h:4},['right-click each LED terminal','Create › Reference','Array › Build Array'],'Create a reference for each LED and Build Array them in order 1 to 4.',[['LED refs','Reference','q','Dark teal'],['Build Array output','Wire','q','Array of references (thick teal)']],'References let one property node act on whichever LED the index chooses.'],
+[3,'Loop through the sequence','Lab7_zad3.vi Block Diagram',{o:R1o,w:R1w,h:8},['Structures › For Loop','Array › Index Array','Application Control › Property Node (generic)','select Value'],'For Loop auto-indexing the pos array. Index Array of references with pos − 1. Generic Property Node › Value (write True), Wait step ms, then write False. Use a second Property Node or turn all off first.',[['pos element','Wire','i','Blue inside the loop'],['Index Array output','Wire','q','One LED reference'],['Value','Property, write','b','Green True/False constant']],'Wire the reference to the Property Node first: it then lists the Boolean’s properties.','Positions are 1–4 but arrays start at 0: subtract 1 before Index Array.'],
+[3,'Save and screenshot for the report','Report',{o:[['txt',40,80,'Each task: flowchart · front panel + description · block diagram + description'],['txt',40,120,'Show both Radio Button cases with their labels'],['txt',40,160,'Answer: reference, Property Node, Invoke Node (bottom of this page)']],h:-1},['File › Save All'],'Save all VIs including Lab7_config.vi and take screenshots, including the Settings window open.',[],'Starred tasks 1 and 2 are required; Task 3 is the extension.']];
+
+let cur=0,done=new Set();try{JSON.parse(localStorage.getItem('lab7Done')||'[]').forEach(x=>done.add(x))}catch(e){}
+function list(){let h='',last=0;S.forEach((s,k)=>{if(s[0]!==last){last=s[0];h+=`<li class="task">Task ${s[0]}${STAR.includes(s[0])?' *':''}</li>`}
+ h+=`<li class="${done.has(k)?'ok':''}"><button class="${k===cur?'cur':''}" data-k="${k}"><span class="b">${done.has(k)?'✓':k+1}</span><span>${s[1]}</span></button></li>`});$('list').innerHTML=h}
+function show(){const s=S[cur];$('wt').textContent=s[2];$('sn').textContent=`Step ${cur+1} of ${S.length}`;
+ $('sc').className='scene '+(s[3].fp?'fp':'bd');$('sc').innerHTML=draw(s[3]);
+ $('st').textContent=`${cur+1}. ${s[1]}`;$('cr').innerHTML=s[4].map(t=>`<span>${t}</span>`).join('<i>›</i>');$('sd').textContent=s[5];
+ const tb=$('tt').querySelector('tbody');tb.innerHTML=s[6].map(r=>`<tr><td><b>${r[0]}</b></td><td>${r[1]}</td><td style="white-space:nowrap"><span class="sw" style="border:${r[1]==='Control'?3:1.5}px solid ${K[r[2]]}"></span>${KN[r[2]]}</td><td>${r[3]}</td></tr>`).join('');
+ $('tt').hidden=!s[6].length;$('sw').textContent=s[7];$('sx').hidden=!s[8];$('sx').textContent=s[8]?'⚠ '+s[8]:'';
+ $('prev').disabled=cur===0;$('next').textContent=cur===S.length-1?'Finish':'Done, next step →';list()}
+$('list').addEventListener('click',e=>{const b=e.target.closest('button');if(b){cur=+b.dataset.k;show()}});
+$('prev').onclick=()=>{if(cur>0){cur--;show()}};
+$('next').onclick=()=>{done.add(cur);try{localStorage.setItem('lab7Done',JSON.stringify([...done]))}catch(e){}if(cur<S.length-1)cur++;show()};
+document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.key==='ArrowRight')$('next').click();if(e.key==='ArrowLeft')$('prev').click()});
+show();
+/* chart helper */
+function chart(s,series,lo,hi){const Wd=s.clientWidth,H=s.clientHeight,ml=30,mr=8,mt=10,mb=20,n=series[0].d.length;
+ const x=k=>ml+k*(Wd-ml-mr)/(n-1),y=v=>mt+(1-(v-lo)/(hi-lo))*(H-mt-mb);
+ let g=`<rect x="${ml}" y="${mt}" width="${Wd-ml-mr}" height="${H-mt-mb}" fill="#0b130b"/>`;
+ for(let v=lo;v<=hi+1e-9;v+=(hi-lo)/2)g+=`<text x="2" y="${y(v)+4}" style="font-size:12px">${+v.toFixed(1)}</text>`;
+ series.forEach(sr=>{g+=`<path d="${sr.d.map((v,k)=>(k?'L':'M')+x(k).toFixed(1)+' '+y(v).toFixed(1)).join('')}" fill="none" stroke="${sr.c}" stroke-width="2"/>`});s.innerHTML=g}
+
+let m7=1,hist=[],prev7=0,tm7=null;
+function axis(){return m7===1?['Displacement [m]','Time [s]']:['Velocity [m/s]','Time [s]']}
+function pg(){const s=$('pg'),Wd=s.clientWidth,H=s.clientHeight,ml=54,mr=8,mt=10,mb=36,[yl,xl]=axis();
+ const mxv=Math.max(1,...hist.map(Math.abs)),X=k=>ml+k/(Math.max(hist.length-1,1))*(Wd-ml-mr),Y=v=>mt+(1-(v+mxv)/(2*mxv))*(H-mt-mb);
+ s.innerHTML=`<rect x="${ml}" y="${mt}" width="${Wd-ml-mr}" height="${H-mt-mb}" fill="#0b130b"/><text transform="translate(14 ${H/2}) rotate(-90)" text-anchor="middle" style="font-size:13px">${yl}</text><text x="${(Wd+ml)/2}" y="${H-8}" text-anchor="middle" style="font-size:13px">${xl}</text><text x="${ml-4}" y="${mt+10}" text-anchor="end" style="font-size:12px">${mxv.toFixed(1)}</text><text x="${ml-4}" y="${H-mb}" text-anchor="end" style="font-size:12px">${(-mxv).toFixed(1)}</text>${hist.length>1?`<path d="${hist.map((v,k)=>(k?'L':'M')+X(k).toFixed(1)+' '+Y(v).toFixed(1)).join('')}" fill="none" stroke="#7CFF7C" stroke-width="2"/>`:''}`;
+ $('pn').textContent=`Property Node (write):\n  YScale.NameLbl.Text = "${yl}"\n  XScale.NameLbl.Text = "${xl}"\n  Slider Scale.Maximum = ${$('mx').value}`}
+function tick7(){const x=+$('wz').value,f=+$('fs').value,dt=1/f;const v=m7===1?x:(x-prev7)/dt;prev7=x;hist.push(v);if(hist.length>120)hist.shift();pg();tm7=setTimeout(tick7,1000/f)}
+function setM(k){m7=k;hist=[];$('r1').classList.toggle('on',k===1);$('r2').classList.toggle('on',k===2);pg()}
+$('r1').onclick=()=>setM(1);$('r2').onclick=()=>setM(2);
+$('wz').oninput=e=>$('wzv').textContent=(+e.target.value).toFixed(1);$('fs').oninput=e=>$('fsv').textContent=e.target.value;
+$('mx').oninput=e=>{const m=+e.target.value;$('mxv').textContent=m;$('wz').min=-m;$('wz').max=m;pg()};
+const ro7=new ResizeObserver(pg);ro7.observe($('pg'));tick7();
+/* LEDs */
+function leds(on){$('leds').innerHTML=[1,2,3,4].map(k=>`<div style="text-align:center"><div style="width:44px;height:44px;border-radius:50%;background:${k===on?'#3ef05a':'#2c4a2c'};${k===on?'box-shadow:0 0 14px #3ef05a':''};border:2px solid #555"></div><div class="small">LED ${k}</div></div>`).join('')}
+leds(0);let lt=null;
+$('lrun').onclick=()=>{clearTimeout(lt);const seq=[1,2,3,4].map(k=>Math.min(4,Math.max(1,Math.round(+$('q'+k).value)||1)));let k=0;
+ const st=()=>{if(k>=seq.length){leds(0);$('lout').textContent='Sequence done: '+seq.join(' → ');return}leds(seq[k]);$('lout').textContent=`step ${k+1}: pos ${seq[k]} → Index Array(${seq[k]-1}) → Value = True`;k++;lt=setTimeout(st,700)};st()};
+
+}
+</script>
+</body>
+</html>

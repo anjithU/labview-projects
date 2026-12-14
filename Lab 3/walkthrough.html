@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab 3 walkthrough</title>
+<meta name="claude:search" content="A click-by-click interactive walkthrough of LabVIEW Lab 3 on arrays: building a 2D array with nested For Loops and auto-indexing, deleting rows and columns with Delete From Array, collecting slider samples into an array with a shift register and Build Array, and searching an array. Each step shows a mock block diagram with coloured wires and a terminal checklist, plus a live nested-loop array builder.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning, a patient lab partner who names every terminal
+   IDEA the LabVIEW block diagram itself: white grid, loops as thick grey frames, wires coloured by data type
+   PICTURE a mock diagram per step that grows as you build, the next object ringed in yellow
+   COLOUR white diagram, grey panel #d6d6d6, ink #16181c; blue integer, orange double, green boolean, pink string
+   TYPE IBM Plex Sans 700 + Plex Sans, Plex Mono for values
+   LAYOUT laptop: step list left, diagram + instructions + terminal check right; phone: diagram first, list last */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121417);--ink:light-dark(#16181c,#e9ebee);--mute:light-dark(#5b6068,#a2a8b1);--panel:light-dark(#d6d6d6,#2a2d31);--panel2:light-dark(#c4c4c4,#383c41);--grid:light-dark(#eef1f5,#1b1e22);--line:light-dark(#d9dde3,#30343a);--int:light-dark(#1a4ad6,#6f96ff);--dbl:light-dark(#e06c00,#ff9a3d);--bool:light-dark(#0a8a2a,#3fcf68);--str:light-dark(#d4359b,#ff6cc4);--fn:light-dark(#fdf6d8,#3a3520);--fnl:light-dark(#8a7a2a,#c9b45a);--loop:light-dark(#8b8f96,#7b8088);--hi:#ffcc00;--warn:light-dark(#fff3cd,#3a3218);--clu:light-dark(#8b5a2b,#c98a50);--err:light-dark(#a08a00,#d8c040)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(22px,4vw,52px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,4.4vw,46px);line-height:1.05;letter-spacing:-.02em;margin:0 0 10px;text-wrap:balance}
+h2{font-size:clamp(24px,3vw,30px);line-height:1.1;margin:0 0 8px;text-wrap:balance}
+h3{font-size:18px;margin:0 0 6px}
+p{margin:0 0 12px;max-width:68ch}
+.lead{color:var(--mute);font-size:17px}
+.key{display:flex;flex-wrap:wrap;gap:10px 18px;margin-top:12px;font-size:14px}
+.key span{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.key i{display:inline-block;width:26px;height:18px;border-radius:3px;background:var(--bg)}
+.lay{display:grid;grid-template-columns:minmax(0,17em) minmax(0,1fr);gap:24px;align-items:start;margin-top:16px}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:3px}
+.steps button{width:100%;text-align:left;display:grid;grid-template-columns:28px minmax(0,1fr);gap:8px;align-items:center;min-height:44px;padding:5px 10px;border:1px solid transparent;border-radius:8px;background:none;color:var(--ink);font:inherit;font-size:15px;cursor:pointer}
+.steps button:hover{background:var(--grid)}
+.steps button.cur{border-color:var(--ink);background:var(--grid);font-weight:600}
+.steps .b{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;background:var(--grid);border:1px solid var(--line)}
+.steps .ok .b{background:var(--bool);color:#fff;border-color:var(--bool)}
+.task{font-size:13px;color:var(--mute);font-weight:600;margin:10px 0 2px 10px}
+.win{border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.bar{display:flex;justify-content:space-between;gap:8px;padding:7px 12px;font-size:13px;font-weight:600;background:var(--panel2);border-bottom:1px solid var(--line)}
+.scene{overflow-x:auto}
+.scene.bd{background:var(--bg);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:16px 16px}
+.scene.fp{background:var(--panel)}
+.scene svg{display:block;width:100%;min-width:620px;height:auto}
+svg text{font:13px "IBM Plex Sans",sans-serif;fill:var(--ink)}
+svg .m{font:500 12px "IBM Plex Mono",monospace}
+.hi{stroke:var(--hi)!important;stroke-width:4!important;animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{50%{stroke-opacity:.15}}
+@media(prefers-reduced-motion:reduce){.hi{animation:none}}
+.crumbs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:14px 0 6px}
+.crumbs span{background:var(--grid);border:1px solid var(--line);border-radius:6px;padding:3px 9px;font-size:14px;font-weight:500;white-space:nowrap}
+.crumbs i{font-style:normal;color:var(--mute)}
+.why{font-size:15px;color:var(--mute);border-left:4px solid var(--int);padding-left:12px;margin-top:12px}
+.warn{font-size:15px;background:var(--warn);border-radius:8px;padding:10px 12px;margin-top:12px}
+table{border-collapse:collapse;width:100%;font-size:14px;margin-top:12px}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--mute)}
+.sw{display:inline-block;width:22px;height:14px;border-radius:2px;vertical-align:middle;margin-right:6px;background:var(--bg)}
+.nav{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
+button.p{font:inherit;font-size:16px;min-height:44px;border-radius:8px;padding:0 18px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button.p.go{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
+button.p.on{outline:3px solid var(--int)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--int);outline-offset:2px}
+.demos{display:grid;gap:22px;margin-top:12px}
+.demo{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;grid-template-columns:minmax(0,17em) minmax(0,1fr);gap:18px}
+.ctl label{display:block;font-size:14px;font-weight:600}
+input[type=range]{width:100%;height:32px;accent-color:var(--int)}
+.fig{position:relative;height:220px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.small{font-size:14px;color:var(--mute)}
+.out{font:500 15px "IBM Plex Mono",monospace}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+@media(max-width:600px){table{font-size:13px}th,td{padding:5px 4px}}
+@media(max-width:780px){.lay{grid-template-columns:minmax(0,1fr)}.lay>div:first-child{order:2}.demo{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header class="band" style="padding-bottom:6px"><div class="wrap">
+<h1>Lab 3: arrays, step by step</h1>
+<p class="lead">There is no Lab 3 manual in your files, so these four tasks are rebuilt from the instructor’s solution screenshots in KSP_lab_1_7_rec.pdf. Array wires are drawn thick: a thick blue wire is an integer array, a thick orange one a DBL array, thick green a Boolean array. Every step lists each terminal, its kind and its colour.</p>
+<div class="key">
+<span><i style="border:3px solid var(--int)"></i>thick border = control (input)</span>
+<span><i style="border:1.5px solid var(--int)"></i>thin border = indicator (output)</span>
+<span><i style="border:1px solid var(--int);background:var(--grid)"></i>no frame, value inside = constant</span>
+<span><i style="background:var(--int)"></i>blue integer</span><span><i style="background:var(--dbl)"></i>orange double</span><span><i style="background:var(--bool)"></i>green Boolean</span><span><i style="background:var(--str)"></i>pink string</span>
+</div>
+</div></header>
+
+<section class="band" style="padding-top:8px"><div class="wrap lay">
+<div><ol class="steps" id="list" aria-label="Steps"></ol></div>
+<div>
+ <div class="win"><div class="bar"><span id="wt"></span><span id="sn"></span></div><div class="scene bd" id="sc"></div></div>
+ <h2 id="st" style="margin-top:18px"></h2>
+ <div class="crumbs" id="cr"></div>
+ <p id="sd"></p>
+ <div class="warn" id="sx" hidden></div>
+ <table id="tt"><thead><tr><th>Terminal</th><th>Kind</th><th>Colour</th><th>How to get it</th></tr></thead><tbody></tbody></table>
+ <div class="why" id="sw"></div>
+ <div class="nav"><button class="p" id="prev">← Back</button><button class="p go" id="next">Done, next step →</button></div>
+</div>
+</div></section>
+
+<section class="band" style="background:var(--panel)"><div class="wrap">
+<h2>Watch nested For Loops build an array</h2>
+<div class="demos">
+ <div class="demo">
+  <div>
+   <h3>Task 1 and 2: build, then delete</h3>
+   <div class="ctl"><label for="aw">L_w (rows, outer loop N): <span id="awv">4</span></label><input type="range" id="aw" min="1" max="8" value="4"></div>
+   <div class="ctl"><label for="ak">L_k (columns, inner loop N): <span id="akv">5</span></label><input type="range" id="ak" min="1" max="10" value="5"></div>
+   <div class="seg"><button class="p go" id="abuild">▶ Run</button><button class="p" id="adr">Delete row</button><button class="p" id="adc">Delete column</button></div>
+   <div class="ctl"><label for="aidx">Index to delete: <span id="aidxv">1</span></label><input type="range" id="aidx" min="0" max="7" value="1"></div>
+   <p class="small" id="atx">Press Run. The outer loop's i picks the row, the inner loop's i the column; each value is (i+1)×(j+1).</p>
+  </div>
+  <div><div class="scroll" style="overflow-x:auto"><table id="agrid" style="font:500 14px 'IBM Plex Mono',monospace;width:auto"></table></div><div class="out" id="aout"></div></div>
+ </div>
+ <div class="demo">
+  <div>
+   <h3>Task 4: search an array</h3>
+   <div class="ctl"><label for="sv">element to find: <span id="svv">7</span></label><input type="range" id="sv" min="0" max="12" value="7"></div>
+   <p class="small">The For Loop compares every element with Equal?; the Boolean array goes into Or Array Elements. Search 1D Array gives the first index, or −1 if not found.</p>
+  </div>
+  <div><div id="sarr" style="display:flex;flex-wrap:wrap;gap:6px"></div><div class="out" id="sout" style="margin-top:10px"></div></div>
+ </div>
+</div>
+</div></section>
+<section class="band"><div class="wrap">
+<h2>Review question answers</h2>
+<p><b>Auto-indexing:</b> an array wired into a For Loop is split into elements, one per pass, and the loop runs once per element (N is set automatically). A value leaving a For Loop is collected into an array. Right-click the tunnel and choose Disable Indexing to pass the whole array or only the last value.</p>
+<p><b>Array functions used:</b> Build Array, Index Array, Delete From Array, Array Size, Array Subset, Search 1D Array, Or Array Elements, Initialize Array.</p>
+<p><b>Array vs element colours:</b> the element type decides the colour; arrays are drawn thicker (2D thicker still).</p>
+<p><b>Building arrays in While Loops:</b> keep the array in a shift register and append with Build Array. Initialise the shift register with an empty array constant, otherwise data from the previous run stays in it.</p>
+</div></section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const K={i:'var(--int)',d:'var(--dbl)',b:'var(--bool)',s:'var(--str)',c:'var(--clu)',r:'var(--err)',e:'var(--int)',ad:'var(--dbl)',ai:'var(--int)',ab:'var(--bool)',as:'var(--str)'};
+const KN={i:'blue (integer)',d:'orange (double)',b:'green (Boolean)',s:'pink (string)',c:'brown or pink (cluster)',r:'dark yellow (error cluster)',e:'blue (enum)',ad:'orange, thick (DBL array)',ai:'blue, thick (integer array)',ab:'green, thick (Boolean array)',as:'pink, thick (string array)'};
+/* diagram primitives; every object: [type,x,y,label,dtype,text] */
+function obj(o,hi){const [t,x,y,l,k,tx]=o;const c=K[k]||'var(--fnl)';const H=hi?' class="hi"':'';
+ if(t==='loop'||t==='for'){return `<rect x="${x}" y="${y}" width="${o[3]}" height="${o[4]}" fill="none" stroke="var(--loop)" stroke-width="6"${H}/><text x="${x+4}" y="${y-6}">${o[5]}</text>`+(t==='loop'?`<rect x="${x+8}" y="${y+o[4]-26}" width="18" height="18" fill="var(--bg)" stroke="var(--int)"/><text x="${x+13}" y="${y+o[4]-12}" style="fill:var(--int)">i</text><circle cx="${x+o[3]-20}" cy="${y+o[4]-18}" r="8" fill="#c8102e"${H}/>`:`<rect x="${x+8}" y="${y+8}" width="18" height="18" fill="var(--bg)" stroke="var(--int)"/><text x="${x+12}" y="${y+22}" style="fill:var(--int)">N</text><rect x="${x+8}" y="${y+o[4]-26}" width="18" height="18" fill="var(--bg)" stroke="var(--int)"/><text x="${x+13}" y="${y+o[4]-12}" style="fill:var(--int)">i</text>`)}
+ if(t==='evt')return `<rect x="${x}" y="${y}" width="${o[3]}" height="${o[4]}" fill="none" stroke="var(--loop)" stroke-width="5" stroke-dasharray="10 3"${H}/><rect x="${x+o[3]/2-80}" y="${y-10}" width="160" height="20" fill="var(--bg)" stroke="var(--loop)"/><text x="${x+o[3]/2-74}" y="${y+5}">◂ ${o[5]} ▸</text><text x="${x+o[3]-22}" y="${y+18}">⌛</text>`;
+ if(t==='case')return `<rect x="${x}" y="${y}" width="${o[3]}" height="${o[4]}" fill="none" stroke="var(--loop)" stroke-width="5"${H}/><rect x="${x+o[3]/2-70}" y="${y-10}" width="140" height="20" fill="var(--bg)" stroke="var(--loop)"/><text x="${x+o[3]/2-64}" y="${y+5}">◂ ${o[5]} ▸</text><rect x="${x-6}" y="${y+o[4]/2-8}" width="12" height="16" fill="${K[o[6]]||'var(--bool)'}"/>`;
+ if(t==='ctl'||t==='ind')return `<rect x="${x}" y="${y}" width="44" height="26" rx="3" fill="var(--bg)" stroke="${c}" stroke-width="${t==='ctl'?3.5:1.5}"${H}/><text x="${x+7}" y="${y+18}" class="m" style="fill:${c}">${tx}</text><text x="${x-2}" y="${y-6}">${l}</text>`;
+ if(t==='const')return `<rect x="${x}" y="${y}" width="${Math.max(30,tx.length*8+12)}" height="22" fill="var(--grid)" stroke="${c}"${H}/><text x="${x+6}" y="${y+16}" class="m" style="fill:${c}">${tx}</text>`;
+ if(t==='fn')return `<rect x="${x}" y="${y}" width="${o[5]||40}" height="34" rx="3" fill="var(--fn)" stroke="var(--fnl)"${H}/><text x="${x+5}" y="${y+21}" style="font-size:12px">${l}</text>`;
+ if(t==='tri')return `<path d="M${x} ${y} L${x+34} ${y+16} L${x} ${y+32}Z" fill="var(--fn)" stroke="var(--fnl)"${H}/><text x="${x+4}" y="${y+21}" style="font-size:12px">${l}</text>`;
+ if(t==='sr')return `<rect x="${x}" y="${y}" width="14" height="16" fill="${c}"${H}/><path d="M${x+3} ${y+(l==='L'?5:11)} l4 ${l==='L'?6:-6} l4 ${l==='L'?-6:6}" stroke="#fff" fill="none"/>`;
+ if(t==='txt')return `<text x="${x}" y="${y}" style="fill:var(--mute)">${l}</text>`;
+ return ''}
+function draw(st){const objs=st.o,hi=st.h??-1;
+ const w=(st.w||[]).map(([d,k])=>`<path d="${d}" fill="none" stroke="${K[k]}" stroke-width="${k.length>1?5:(k==='s'||k==='d'||k==='c'||k==='r'?3:2)}"/>`).join('');
+ return `<svg viewBox="0 0 680 360">${w}${objs.map((o,k)=>obj(o,k===hi)).join('')}</svg>`}
+
+const LOOP=['loop',90,40,520,290,'While Loop'];
+const STOPc=['ctl',540,280,'stop','b','TF'];
+const PANEL=(items,hi)=>({fp:1,o:items,h:hi});
+
+const STAR=[1,2,3];
+const T1o=[['for',150,50,420,270,'For Loop (rows)'],['for',230,100,260,170,'For Loop (columns)'],['ctl',40,55,'L_w','i','I32'],['ctl',40,130,'L_k','i','I32'],['tri',280,170,'+1'],['tri',280,236,'+1'],['tri',360,200,'×'],['ind',600,203,'Array','ai','[I32]']];
+const T1w=[['M84 68 H158','i'],['M84 143 H200 V117 H238','i'],['M176 303 H210 V186 H280','i'],['M256 253 H268 V252 H280','i'],['M314 186 H340 V208 H360','i'],['M314 252 H340 V224 H360','i'],['M394 216 H490','i'],['M490 216 H600','ai']];
+const T2o=[['ctl',60,100,'Array','ai','[I32]'],['ctl',60,200,'row','i','I32'],['ctl',60,270,'column','i','I32'],['fn',240,110,'Delete ⊟',0,70],['fn',240,230,'Delete ⊟',0,70],['ind',420,110,'array w/ row deleted','ai','[I32]'],['ind',420,230,'array w/ column deleted','ai','[I32]']];
+const T2w=[['M104 113 H240','ai'],['M180 113 V240 H240','ai'],['M104 213 H200 V135 H240','i'],['M104 283 H220 V258 H240','i'],['M310 127 H420','ai'],['M310 247 H420','ai']];
+const L3=['loop',90,40,480,290,'While Loop'];
+const T3o=[L3,['ctl',500,280,'stop','b','TF'],['ctl',130,70,'Okres p [ms]','d','DBL'],['fn',240,64,'⌛ Wait',0,58],['ctl',130,150,'War_zadana','d','DBL'],['sr',83,220,'L','ad'],['sr',563,220,'R','ad'],['const',20,218,'','ad','[ ]'],['fn',260,200,'Build ⊞',0,60],['ind',460,150,'Waveform Graph','ad','📈'],['ind',600,215,'Graph 2','ad','📈']];
+const T3w=[['M174 83 H240','d'],['M52 229 H83','ad'],['M97 228 H260','ad'],['M174 163 H220 V222 H260','d'],['M320 217 H540 V228 H563','ad'],['M420 217 V163 H460','ad'],['M577 228 H600','ad']];
+const T4o=[['ctl',40,120,'Array','ad','[DBL]'],['ctl',40,200,'element','d','DBL'],['for',160,60,280,220,'For Loop'],['tri',270,120,'='],['ind',480,90,'Array 2','ab','[TF]'],['fn',480,170,'OR [ ]',0,60],['ind',580,174,'logical OR','b','TF']];
+const T4w=[['M84 133 H160','ad'],['M160 133 H270','d'],['M84 213 H230 V146 H270','d'],['M304 136 H440','b'],['M440 136 H460 V103 H480','ab'],['M460 136 V187 H480','ab'],['M540 187 H580','b']];
+const T5o=[['ctl',60,100,'Array','ad','[DBL]'],['ctl',60,190,'element','d','DBL'],['fn',230,130,'Search 1D',0,70],['ind',380,110,'index of element','i','I32'],['tri',380,180,'≥0'],['ind',480,184,'found','b','TF']];
+const T5w=[['M104 113 H200 V140 H230','ad'],['M104 203 H200 V156 H230','d'],['M300 147 H340 V123 H380','i'],['M340 147 V196 H380','i'],['M414 196 H480','b']];
+const S=[
+[1,'Front panel: sizes and a 2D array indicator','Lab3_zad1.vi Front Panel',PANEL([['ctl',60,70,'L_w (rows)','i','I32'],['ctl',60,150,'L_k (columns)','i','I32'],['ind',300,90,'Array (2D)','ai','[ ][ ]']],2),['Modern › Numeric › Numeric Control ×2','Modern › Array, Matrix & Cluster › Array','drop a Numeric Indicator inside it'],'New VI Lab3_zad1.vi in the Lab3 folder. Place two Numeric Controls, L_w and L_k; right-click each › Representation › I32 so they are whole numbers. Place an empty Array shell, then drop a Numeric Indicator into it. Right-click the array’s index box › Add Dimension to make it 2D, and drag its corner to show several rows and columns.',[['L_w, L_k','Control','i','Numeric Control, then Representation › I32'],['Array','Indicator','ai','Array shell + Numeric Indicator inside, Add Dimension']],'An empty Array shell has no type until you drop an element in. Dropping an indicator makes the whole array an indicator.','If you drop a Numeric Control into the shell you get an array control (thick border). Right-click › Change to Indicator fixes it.'],
+[1,'Two nested For Loops with auto-indexing','Lab3_zad1.vi Block Diagram',{o:T1o,w:T1w,h:6},['Programming › Structures › For Loop (outer)','For Loop (inner, inside it)','Numeric › Increment ×2, Multiply'],'Draw the outer For Loop, then a smaller For Loop inside it. Wire L_w to the outer N and L_k to the inner N. Add 1 to each i (Increment), multiply them, and wire the product out through both loop borders to Array.',[['L_w → outer N','Control → input','i','Blue, thick border'],['inner and outer i','Loop terminal','i','Blue'],['Multiply output','Wire','i','Blue inside the loops'],['After inner border','Wire','ai','Thick blue: 1D array (auto-indexed)'],['After outer border','Wire','ai','Thicker blue: 2D array, matches Array']],'Tunnels leaving a For Loop auto-index by default, shown by a [ ] icon on the tunnel. Two auto-indexing borders give a 2D array.','If the wire to Array is broken, one tunnel is not indexing: right-click it › Enable Indexing.'],
+[2,'Front panel for Delete From Array','Lab3_zad2.vi Front Panel',PANEL([['ctl',60,70,'Array (2D)','ai','[ ][ ]'],['ctl',60,170,'row','i','I32'],['ctl',60,240,'column','i','I32'],['ind',320,70,'array w/ row deleted','ai','[ ][ ]'],['ind',320,190,'array w/ column deleted','ai','[ ][ ]']],0),['Copy Array from Task 1','right-click › Change to Control','Numeric Controls row, column'],'New VI Lab3_zad2.vi. Copy the 2D array from Task 1, change it to a control and type some values (or right-click › Data Operations › Make Current Value Default after running Task 1 and copying). Add row and column index controls (I32) and two 2D array indicators.',[['Array','Control','ai','Array shell with Numeric Control inside, 2D'],['row, column','Control','i','Numeric Control, I32'],['outputs','Indicator','ai','2D array indicators']],'You can paste Task 1’s result: run Task 1, right-click its Array › Copy Data, then right-click this control › Paste Data.'],
+[2,'Delete a row and a column','Lab3_zad2.vi Block Diagram',{o:T2o,w:T2w,h:4},['Programming › Array › Delete From Array ×2'],'Place Delete From Array twice. Wire Array to both. For the first, wire row to the first (row) index input. For the second, wire column to the second (column) index input and leave the row input unwired. Wire each “array w/ subset deleted” output to its indicator.',[['Array in','Control → input','ai','Thick blue 2D'],['row, column','Control → index','i','Blue'],['outputs','Indicator','ai','Thick blue 2D']],'Delete From Array shows one index input per dimension; you may wire only one, and that chooses which dimension is deleted.','Wiring both index inputs breaks the node. Use one Delete per dimension.'],
+[3,'Front panel: slider, period and two graphs','Lab3_zad3.vi Front Panel',PANEL([['ctl',60,70,'War_zadana (slide)','d','DBL'],['ctl',60,170,'Okres p [ms]','d','DBL'],['ind',300,70,'Waveform Graph','ad','📈'],['ind',300,170,'Waveform Graph 2','ad','📈'],['ctl',300,250,'stop','b','TF']],0),['Modern › Numeric › Vertical Pointer Slide','Numeric Control','Graph › Waveform Graph ×2'],'New VI Lab3_zad3.vi. Place a Vertical Pointer Slide named War_zadana (set value), a Numeric Control Okres p [ms] set to 100, and two Waveform Graphs.',[['War_zadana','Control','d','Vertical Pointer Slide'],['Okres p [ms]','Control','d','Numeric Control'],['Waveform Graph, Graph 2','Indicator','ad','Modern › Graph › Waveform Graph']],'A graph takes a whole array and redraws it; that is why we build the array ourselves here.'],
+[3,'Collect samples in a shift register','Lab3_zad3.vi Block Diagram',{o:T3o,w:T3w,h:8},['Structures › While Loop','border › Add Shift Register','Array › Build Array'],'While Loop with STOP and Wait (ms) fed by Okres p. Add a shift register. Right-click its left terminal outside the loop › Create › Constant: an empty DBL array. Inside, Build Array: top input = shift register, bottom input = War_zadana. Output → right shift register and → Waveform Graph. Wire the right shift register out of the loop to Waveform Graph 2.',[['empty array constant','Constant','ad','Right-click left shift register › Create › Constant'],['Build Array output','Wire','ad','Thick orange 1D array'],['Waveform Graph','Indicator','ad','Inside the loop: updates every pass'],['Graph 2','Indicator','ad','Outside: shows the final array after STOP']],'Build Array with an array and a scalar appends the scalar. Graph 2 only updates once the loop ends, a dataflow lesson.','If Build Array outputs a 2D array (thicker wire), right-click it and tick Concatenate Inputs.'],
+[4,'Front panel for searching','Lab3_zad4.vi Front Panel',PANEL([['ctl',60,70,'Array (1D)','ad','[DBL]'],['ctl',60,170,'element','d','DBL'],['ind',320,70,'Array 2 (LEDs)','ab','[TF]'],['ind',320,170,'logical OR','b','TF'],['ind',320,240,'index of element','i','I32']],0),['Array shell + Numeric Control','Numeric Control element','Array shell + Round LED','Round LED'],'New VI Lab3_zad4.vi. A 1D numeric array control with about 10 values, an element control, an array of LEDs (Array 2), a single LED (logical OR) and a numeric indicator for the index.',[['Array','Control','ad','Array shell + Numeric Control'],['element','Control','d','Numeric Control'],['Array 2','Indicator','ab','Array shell + Round LED'],['logical OR','Indicator','b','Round LED']],'Showing the Boolean array as LEDs makes the comparison visible element by element.'],
+[4,'Compare every element in a For Loop','Lab3_zad4.vi Block Diagram',{o:T4o,w:T4w,h:3},['Structures › For Loop','Comparison › Equal?','Boolean › Or Array Elements'],'Wire Array into a For Loop (no N needed: auto-indexing sets the count). Inside, Equal?: element (x) vs element (y). Wire the result out of the loop to Array 2 and into Or Array Elements, then to logical OR.',[['Array into loop','Wire','ad','Thick outside, thin orange inside (one element per pass)'],['element tunnel','Tunnel','d','Not indexed: same value every pass'],['Equal? output','Wire','b','Green; thick green after the border'],['logical OR','Indicator','b','Green LED']],'The For Loop runs as many times as the array has elements.','If element arrives as an array, its tunnel is indexing by mistake: right-click › Disable Indexing.'],
+[4,'Same job with Search 1D Array','Lab3_zad4.vi Block Diagram',{o:T5o,w:T5w,h:2},['Programming › Array › Search 1D Array','Comparison › Greater Or Equal To 0?'],'Below the loop, place Search 1D Array: array in, element in. Its output is the first matching index, or −1. Show it in index of element, and test ≥ 0 to light a found LED.',[['index of element','Indicator','i','Blue I32'],['found','Indicator','b','Green LED']],'In the report, compare the two: the loop gives every match, Search 1D Array only the first.'],
+[4,'Save and screenshot for the report','Report',{o:[['txt',40,80,'Each task: flowchart · front panel + description · block diagram + description'],['txt',40,120,'Show auto-indexing tunnels and explain 1D vs 2D wires'],['txt',40,160,'Conclusions: For vs While for arrays, Delete From Array dimensions']],h:-1},['File › Save All'],'Save all four VIs, take screenshots while running, and paste them into the report template.',[],'Since there is no Lab 3 manual, check with your instructor that these four tasks match what was assigned.']];
+
+let cur=0,done=new Set();try{JSON.parse(localStorage.getItem('lab3Done')||'[]').forEach(x=>done.add(x))}catch(e){}
+function list(){let h='',last=0;S.forEach((s,k)=>{if(s[0]!==last){last=s[0];h+=`<li class="task">Task ${s[0]}${STAR.includes(s[0])?' *':''}</li>`}
+ h+=`<li class="${done.has(k)?'ok':''}"><button class="${k===cur?'cur':''}" data-k="${k}"><span class="b">${done.has(k)?'✓':k+1}</span><span>${s[1]}</span></button></li>`});$('list').innerHTML=h}
+function show(){const s=S[cur];$('wt').textContent=s[2];$('sn').textContent=`Step ${cur+1} of ${S.length}`;
+ $('sc').className='scene '+(s[3].fp?'fp':'bd');$('sc').innerHTML=draw(s[3]);
+ $('st').textContent=`${cur+1}. ${s[1]}`;$('cr').innerHTML=s[4].map(t=>`<span>${t}</span>`).join('<i>›</i>');$('sd').textContent=s[5];
+ const tb=$('tt').querySelector('tbody');tb.innerHTML=s[6].map(r=>`<tr><td><b>${r[0]}</b></td><td>${r[1]}</td><td style="white-space:nowrap"><span class="sw" style="border:${r[1]==='Control'?3:1.5}px solid ${K[r[2]]}"></span>${KN[r[2]]}</td><td>${r[3]}</td></tr>`).join('');
+ $('tt').hidden=!s[6].length;$('sw').textContent=s[7];$('sx').hidden=!s[8];$('sx').textContent=s[8]?'⚠ '+s[8]:'';
+ $('prev').disabled=cur===0;$('next').textContent=cur===S.length-1?'Finish':'Done, next step →';list()}
+$('list').addEventListener('click',e=>{const b=e.target.closest('button');if(b){cur=+b.dataset.k;show()}});
+$('prev').onclick=()=>{if(cur>0){cur--;show()}};
+$('next').onclick=()=>{done.add(cur);try{localStorage.setItem('lab3Done',JSON.stringify([...done]))}catch(e){}if(cur<S.length-1)cur++;show()};
+document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.key==='ArrowRight')$('next').click();if(e.key==='ArrowLeft')$('prev').click()});
+show();
+/* chart helper */
+function chart(s,series,lo,hi){const Wd=s.clientWidth,H=s.clientHeight,ml=30,mr=8,mt=10,mb=20,n=series[0].d.length;
+ const x=k=>ml+k*(Wd-ml-mr)/(n-1),y=v=>mt+(1-(v-lo)/(hi-lo))*(H-mt-mb);
+ let g=`<rect x="${ml}" y="${mt}" width="${Wd-ml-mr}" height="${H-mt-mb}" fill="#0b130b"/>`;
+ for(let v=lo;v<=hi+1e-9;v+=(hi-lo)/2)g+=`<text x="2" y="${y(v)+4}" style="font-size:12px">${+v.toFixed(1)}</text>`;
+ series.forEach(sr=>{g+=`<path d="${sr.d.map((v,k)=>(k?'L':'M')+x(k).toFixed(1)+' '+y(v).toFixed(1)).join('')}" fill="none" stroke="${sr.c}" stroke-width="2"/>`});s.innerHTML=g}
+
+/* demo: nested loops */
+let arr=[],anim=null;
+function drawGrid(hiR,hiC){const t=$('agrid');t.innerHTML=arr.map((r,i)=>`<tr>${r.map((v,j)=>`<td style="border:1px solid var(--line);padding:4px 8px;text-align:right;${i===hiR&&j===hiC?'background:var(--hi);color:#16181c':''}">${v}</td>`).join('')}</tr>`).join('');
+ $('aout').textContent=arr.length?`Array: ${arr.length} rows × ${arr[0]?arr[0].length:0} columns`:'Array is empty'}
+$('aw').oninput=e=>$('awv').textContent=e.target.value;$('ak').oninput=e=>$('akv').textContent=e.target.value;$('aidx').oninput=e=>$('aidxv').textContent=e.target.value;
+$('abuild').onclick=()=>{clearInterval(anim);const W=+$('aw').value,Kk=+$('ak').value;arr=[];let i=0,j=0;
+ anim=setInterval(()=>{if(j===0)arr.push([]);arr[i].push((i+1)*(j+1));$('atx').textContent=`outer i = ${i}, inner i = ${j}: (${i}+1)×(${j}+1) = ${(i+1)*(j+1)}`;drawGrid(i,j);j++;if(j>=Kk){j=0;i++}if(i>=W){clearInterval(anim);$('atx').textContent='Done. Both tunnels auto-indexed, so the result is a 2D array.';drawGrid(-1,-1)}},120)};
+$('adr').onclick=()=>{const k=+$('aidx').value;if(k<arr.length){arr.splice(k,1);$('atx').textContent=`Delete From Array, row index ${k}: one row gone.`}else $('atx').textContent=`Row ${k} does not exist: LabVIEW returns the array unchanged.`;drawGrid(-1,-1)};
+$('adc').onclick=()=>{const k=+$('aidx').value;if(arr[0]&&k<arr[0].length){arr.forEach(r=>r.splice(k,1));$('atx').textContent=`Delete From Array, column index ${k}: one column gone from every row.`}else $('atx').textContent=`Column ${k} does not exist: array unchanged.`;drawGrid(-1,-1)};
+drawGrid(-1,-1);
+/* demo: search */
+const SA=[3,7,1,9,7,4,12,0,5,7];
+function srch(){const v=+$('sv').value;$('svv').textContent=v;
+ $('sarr').innerHTML=SA.map((x,k)=>`<div style="text-align:center;font:500 14px 'IBM Plex Mono',monospace"><div style="border:1px solid var(--line);padding:4px 10px;background:var(--bg)">${x}</div><div class="small">[${k}]</div><div style="width:18px;height:18px;border-radius:50%;margin:2px auto;background:${x===v?'#3ef05a':'#2c4a2c'}"></div></div>`).join('');
+ const idx=SA.indexOf(v),n=SA.filter(x=>x===v).length;$('sout').textContent=`Or Array Elements: ${n>0?'TRUE':'FALSE'} · matches: ${n} · Search 1D Array index: ${idx}`}
+$('sv').oninput=srch;srch();
+
+}
+</script>
+</body>
+</html>

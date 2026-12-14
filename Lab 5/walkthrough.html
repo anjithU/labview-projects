@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab 5 walkthrough</title>
+<meta name="claude:search" content="A click-by-click interactive walkthrough of LabVIEW Lab 5: two parallel While Loops sharing data, first through a global variable and then through a queue in a producer and consumer pattern, with stopping both loops cleanly. Mock block diagrams with coloured wires, a terminal checklist per step, and a live simulation showing lost and repeated samples with a global versus none with a queue.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning, a patient lab partner who names every terminal
+   IDEA the LabVIEW block diagram itself: white grid, loops as thick grey frames, wires coloured by data type
+   PICTURE a mock diagram per step that grows as you build, the next object ringed in yellow
+   COLOUR white diagram, grey panel #d6d6d6, ink #16181c; blue integer, orange double, green boolean, pink string
+   TYPE IBM Plex Sans 700 + Plex Sans, Plex Mono for values
+   LAYOUT laptop: step list left, diagram + instructions + terminal check right; phone: diagram first, list last */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121417);--ink:light-dark(#16181c,#e9ebee);--mute:light-dark(#5b6068,#a2a8b1);--panel:light-dark(#d6d6d6,#2a2d31);--panel2:light-dark(#c4c4c4,#383c41);--grid:light-dark(#eef1f5,#1b1e22);--line:light-dark(#d9dde3,#30343a);--int:light-dark(#1a4ad6,#6f96ff);--dbl:light-dark(#e06c00,#ff9a3d);--bool:light-dark(#0a8a2a,#3fcf68);--str:light-dark(#d4359b,#ff6cc4);--fn:light-dark(#fdf6d8,#3a3520);--fnl:light-dark(#8a7a2a,#c9b45a);--loop:light-dark(#8b8f96,#7b8088);--hi:#ffcc00;--warn:light-dark(#fff3cd,#3a3218);--clu:light-dark(#8b5a2b,#c98a50);--err:light-dark(#a08a00,#d8c040)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(22px,4vw,52px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,4.4vw,46px);line-height:1.05;letter-spacing:-.02em;margin:0 0 10px;text-wrap:balance}
+h2{font-size:clamp(24px,3vw,30px);line-height:1.1;margin:0 0 8px;text-wrap:balance}
+h3{font-size:18px;margin:0 0 6px}
+p{margin:0 0 12px;max-width:68ch}
+.lead{color:var(--mute);font-size:17px}
+.key{display:flex;flex-wrap:wrap;gap:10px 18px;margin-top:12px;font-size:14px}
+.key span{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.key i{display:inline-block;width:26px;height:18px;border-radius:3px;background:var(--bg)}
+.lay{display:grid;grid-template-columns:minmax(0,17em) minmax(0,1fr);gap:24px;align-items:start;margin-top:16px}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:3px}
+.steps button{width:100%;text-align:left;display:grid;grid-template-columns:28px minmax(0,1fr);gap:8px;align-items:center;min-height:44px;padding:5px 10px;border:1px solid transparent;border-radius:8px;background:none;color:var(--ink);font:inherit;font-size:15px;cursor:pointer}
+.steps button:hover{background:var(--grid)}
+.steps button.cur{border-color:var(--ink);background:var(--grid);font-weight:600}
+.steps .b{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;background:var(--grid);border:1px solid var(--line)}
+.steps .ok .b{background:var(--bool);color:#fff;border-color:var(--bool)}
+.task{font-size:13px;color:var(--mute);font-weight:600;margin:10px 0 2px 10px}
+.win{border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.bar{display:flex;justify-content:space-between;gap:8px;padding:7px 12px;font-size:13px;font-weight:600;background:var(--panel2);border-bottom:1px solid var(--line)}
+.scene{overflow-x:auto}
+.scene.bd{background:var(--bg);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:16px 16px}
+.scene.fp{background:var(--panel)}
+.scene svg{display:block;width:100%;min-width:620px;height:auto}
+svg text{font:13px "IBM Plex Sans",sans-serif;fill:var(--ink)}
+svg .m{font:500 12px "IBM Plex Mono",monospace}
+.hi{stroke:var(--hi)!important;stroke-width:4!important;animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{50%{stroke-opacity:.15}}
+@media(prefers-reduced-motion:reduce){.hi{animation:none}}
+.crumbs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:14px 0 6px}
+.crumbs span{background:var(--grid);border:1px solid var(--line);border-radius:6px;padding:3px 9px;font-size:14px;font-weight:500;white-space:nowrap}
+.crumbs i{font-style:normal;color:var(--mute)}
+.why{font-size:15px;color:var(--mute);border-left:4px solid var(--int);padding-left:12px;margin-top:12px}
+.warn{font-size:15px;background:var(--warn);border-radius:8px;padding:10px 12px;margin-top:12px}
+table{border-collapse:collapse;width:100%;font-size:14px;margin-top:12px}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--mute)}
+.sw{display:inline-block;width:22px;height:14px;border-radius:2px;vertical-align:middle;margin-right:6px;background:var(--bg)}
+.nav{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
+button.p{font:inherit;font-size:16px;min-height:44px;border-radius:8px;padding:0 18px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button.p.go{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
+button.p.on{outline:3px solid var(--int)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--int);outline-offset:2px}
+.demos{display:grid;gap:22px;margin-top:12px}
+.demo{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;grid-template-columns:minmax(0,17em) minmax(0,1fr);gap:18px}
+.ctl label{display:block;font-size:14px;font-weight:600}
+input[type=range]{width:100%;height:32px;accent-color:var(--int)}
+.fig{position:relative;height:220px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.small{font-size:14px;color:var(--mute)}
+.out{font:500 15px "IBM Plex Mono",monospace}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+@media(max-width:600px){table{font-size:13px}th,td{padding:5px 4px}}
+@media(max-width:780px){.lay{grid-template-columns:minmax(0,1fr)}.lay>div:first-child{order:2}.demo{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header class="band" style="padding-bottom:6px"><div class="wrap">
+<h1>Lab 5: parallel loops, globals and queues</h1>
+<p class="lead">There is no Lab 5 manual in your files, so the two tasks are rebuilt from the solution screenshots (Glob_Variable, Task 1 and Task 2_1). New colours: a queue reference wire is thin and dark teal. Each step names every terminal, its kind and its colour.</p>
+<div class="key">
+<span><i style="border:3px solid var(--int)"></i>thick border = control (input)</span>
+<span><i style="border:1.5px solid var(--int)"></i>thin border = indicator (output)</span>
+<span><i style="border:1px solid var(--int);background:var(--grid)"></i>no frame, value inside = constant</span>
+<span><i style="background:var(--int)"></i>blue integer</span><span><i style="background:var(--dbl)"></i>orange double</span><span><i style="background:var(--bool)"></i>green Boolean</span><span><i style="background:var(--str)"></i>pink string</span>
+</div>
+</div></header>
+
+<section class="band" style="padding-top:8px"><div class="wrap lay">
+<div><ol class="steps" id="list" aria-label="Steps"></ol></div>
+<div>
+ <div class="win"><div class="bar"><span id="wt"></span><span id="sn"></span></div><div class="scene bd" id="sc"></div></div>
+ <h2 id="st" style="margin-top:18px"></h2>
+ <div class="crumbs" id="cr"></div>
+ <p id="sd"></p>
+ <div class="warn" id="sx" hidden></div>
+ <table id="tt"><thead><tr><th>Terminal</th><th>Kind</th><th>Colour</th><th>How to get it</th></tr></thead><tbody></tbody></table>
+ <div class="why" id="sw"></div>
+ <div class="nav"><button class="p" id="prev">← Back</button><button class="p go" id="next">Done, next step →</button></div>
+</div>
+</div></section>
+
+<section class="band" style="background:var(--panel)"><div class="wrap">
+<h2>See why a queue beats a global variable</h2>
+<div class="demos">
+ <div class="demo">
+  <div>
+   <h3>Producer and consumer at different speeds</h3>
+   <div class="seg"><button class="p on" id="mg">Global variable</button><button class="p" id="mq">Queue</button></div>
+   <div class="ctl"><label for="pr">Producer loop wait: <span id="prv">100</span> ms</label><input type="range" id="pr" min="20" max="300" step="10" value="100"></div>
+   <div class="ctl"><label for="cr">Consumer loop wait: <span id="crv">160</span> ms</label><input type="range" id="cr" min="20" max="300" step="10" value="160"></div>
+   <div class="seg"><button class="p go" id="qrun">▶ Run</button><button class="p" id="qstop">STOP</button></div>
+  </div>
+  <div>
+   <div class="small">Samples written by the producer</div><div class="out" id="qp" style="min-height:1.6em;overflow-wrap:anywhere"></div>
+   <div class="small" style="margin-top:8px">Samples read by the consumer</div><div class="out" id="qc" style="min-height:1.6em;overflow-wrap:anywhere"></div>
+   <div class="small" style="margin-top:8px"># elements in queue</div><div style="display:flex;gap:3px;flex-wrap:wrap;min-height:24px" id="qq"></div>
+   <div class="out" id="qs" style="margin-top:8px"></div>
+  </div>
+ </div>
+</div>
+</div></section>
+<section class="band"><div class="wrap">
+<h2>Review question answers</h2>
+<p><b>Parallel loops:</b> two While Loops with no wire between them run at the same time, each at its own rate.</p>
+<p><b>Global variable:</b> a shared memory slot in a separate VI. Easy, but the reader only ever sees the latest value: a slower reader loses samples, a faster one reads the same value twice, and two writers race each other.</p>
+<p><b>Local variable:</b> like a global, but only inside one VI, pointing at one front-panel object.</p>
+<p><b>Queue:</b> a first-in, first-out buffer. Enqueue adds, Dequeue removes the oldest and waits if empty, so no sample is lost or repeated. Obtain once before the loops, Release once after them.</p>
+<p><b>Producer/consumer:</b> the design pattern built in Task 2: one loop acquires data, the other processes or saves it, linked by a queue.</p>
+</div></section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const K={i:'var(--int)',d:'var(--dbl)',b:'var(--bool)',s:'var(--str)',c:'var(--clu)',r:'var(--err)',e:'var(--int)',ad:'var(--dbl)',ai:'var(--int)',ab:'var(--bool)',as:'var(--str)'};
+const KN={i:'blue (integer)',d:'orange (double)',b:'green (Boolean)',s:'pink (string)',c:'brown or pink (cluster)',r:'dark yellow (error cluster)',e:'blue (enum)',ad:'orange, thick (DBL array)',ai:'blue, thick (integer array)',ab:'green, thick (Boolean array)',as:'pink, thick (string array)'};
+/* diagram primitives; every object: [type,x,y,label,dtype,text] */
+function obj(o,hi){const [t,x,y,l,k,tx]=o;const c=K[k]||'var(--fnl)';const H=hi?' class="hi"':'';
+ if(t==='loop'||t==='for'){return `<rect x="${x}" y="${y}" width="${o[3]}" height="${o[4]}" fill="none" stroke="var(--loop)" stroke-width="6"${H}/><text x="${x+4}" y="${y-6}">${o[5]}</text>`+(t==='loop'?`<rect x="${x+8}" y="${y+o[4]-26}" width="18" height="18" fill="var(--bg)" stroke="var(--int)"/><text x="${x+13}" y="${y+o[4]-12}" style="fill:var(--int)">i</text><circle cx="${x+o[3]-20}" cy="${y+o[4]-18}" r="8" fill="#c8102e"${H}/>`:`<rect x="${x+8}" y="${y+8}" width="18" height="18" fill="var(--bg)" stroke="var(--int)"/><text x="${x+12}" y="${y+22}" style="fill:var(--int)">N</text><rect x="${x+8}" y="${y+o[4]-26}" width="18" height="18" fill="var(--bg)" stroke="var(--int)"/><text x="${x+13}" y="${y+o[4]-12}" style="fill:var(--int)">i</text>`)}
+ if(t==='evt')return `<rect x="${x}" y="${y}" width="${o[3]}" height="${o[4]}" fill="none" stroke="var(--loop)" stroke-width="5" stroke-dasharray="10 3"${H}/><rect x="${x+o[3]/2-80}" y="${y-10}" width="160" height="20" fill="var(--bg)" stroke="var(--loop)"/><text x="${x+o[3]/2-74}" y="${y+5}">◂ ${o[5]} ▸</text><text x="${x+o[3]-22}" y="${y+18}">⌛</text>`;
+ if(t==='case')return `<rect x="${x}" y="${y}" width="${o[3]}" height="${o[4]}" fill="none" stroke="var(--loop)" stroke-width="5"${H}/><rect x="${x+o[3]/2-70}" y="${y-10}" width="140" height="20" fill="var(--bg)" stroke="var(--loop)"/><text x="${x+o[3]/2-64}" y="${y+5}">◂ ${o[5]} ▸</text><rect x="${x-6}" y="${y+o[4]/2-8}" width="12" height="16" fill="${K[o[6]]||'var(--bool)'}"/>`;
+ if(t==='ctl'||t==='ind')return `<rect x="${x}" y="${y}" width="44" height="26" rx="3" fill="var(--bg)" stroke="${c}" stroke-width="${t==='ctl'?3.5:1.5}"${H}/><text x="${x+7}" y="${y+18}" class="m" style="fill:${c}">${tx}</text><text x="${x-2}" y="${y-6}">${l}</text>`;
+ if(t==='const')return `<rect x="${x}" y="${y}" width="${Math.max(30,tx.length*8+12)}" height="22" fill="var(--grid)" stroke="${c}"${H}/><text x="${x+6}" y="${y+16}" class="m" style="fill:${c}">${tx}</text>`;
+ if(t==='fn')return `<rect x="${x}" y="${y}" width="${o[5]||40}" height="34" rx="3" fill="var(--fn)" stroke="var(--fnl)"${H}/><text x="${x+5}" y="${y+21}" style="font-size:12px">${l}</text>`;
+ if(t==='tri')return `<path d="M${x} ${y} L${x+34} ${y+16} L${x} ${y+32}Z" fill="var(--fn)" stroke="var(--fnl)"${H}/><text x="${x+4}" y="${y+21}" style="font-size:12px">${l}</text>`;
+ if(t==='sr')return `<rect x="${x}" y="${y}" width="14" height="16" fill="${c}"${H}/><path d="M${x+3} ${y+(l==='L'?5:11)} l4 ${l==='L'?6:-6} l4 ${l==='L'?-6:6}" stroke="#fff" fill="none"/>`;
+ if(t==='txt')return `<text x="${x}" y="${y}" style="fill:var(--mute)">${l}</text>`;
+ return ''}
+function draw(st){const objs=st.o,hi=st.h??-1;
+ const w=(st.w||[]).map(([d,k])=>`<path d="${d}" fill="none" stroke="${K[k]}" stroke-width="${k.length>1?5:(k==='s'||k==='d'||k==='c'||k==='r'?3:2)}"/>`).join('');
+ return `<svg viewBox="0 0 680 360">${w}${objs.map((o,k)=>obj(o,k===hi)).join('')}</svg>`}
+
+const LOOP=['loop',90,40,520,290,'While Loop'];
+const STOPc=['ctl',540,280,'stop','b','TF'];
+const PANEL=(items,hi)=>({fp:1,o:items,h:hi});
+
+const STAR=[1,2];K.q='#2a7f86';KN.q='dark teal (queue reference)';
+const LA=['loop',90,30,520,140,'While Loop 1 (producer)'],LB=['loop',90,210,520,140,'While Loop 2 (consumer)'];
+const G1o=[LA,LB,['ctl',540,130,'stop','b','TF'],['fn',200,70,'sine',0,50],['ctl',120,90,'Cluster','c','▦'],['fn',300,66,'🌐 signal',0,80],['ind',440,70,'Chart 1','d','📈'],['fn',460,120,'🌐 stop',0,70]];
+const G1w=[['M164 103 H200','c'],['M250 87 H300','d'],['M280 87 V60 H420 V83 H440','d'],['M584 143 H590 V170 H440 V137 H460','b']];
+const G2o=G1o.concat([['fn',150,250,'🌐 signal',0,80],['ind',300,256,'Chart 2','d','📈'],['ctl',150,300,'ms to wait','i','I32'],['fn',260,300,'⌛ Wait',0,58],['fn',430,290,'🌐 stop',0,70]]);
+const G2w=G1w.concat([['M230 267 H300','d'],['M194 313 H260','i'],['M500 307 H560 V322 H574','b']]);
+const Q1o=[['fn',10,160,'Obtain Queue',0,70],['const',10,120,'','d','0'],LA,LB,['fn',200,70,'sine',0,50],['fn',320,66,'Enqueue',0,70]];
+const Q1w=[['M40 142 V160','d'],['M80 177 H100 V83 H320','q'],['M250 87 H320','d']];
+const Q2o=Q1o.concat([['fn',220,250,'Dequeue',0,70],['ind',350,256,'Chart 2','d','📈'],['fn',220,300,'Get Queue Status',0,110],['ind',380,300,'# elements in queue','i','I32']]);
+const Q2w=Q1w.concat([['M100 177 V267 H220','q'],['M290 267 H350','d'],['M200 267 V317 H220','q'],['M330 317 H380','i']]);
+const Q3o=Q2o.concat([['fn',620,170,'Release Queue',0,56]]);
+const Q3w=Q2w.concat([['M390 83 H600 V187 H620','q'],['M290 280 H600 V200 H620','q']]);
+const S=[
+[1,'Make the global variable','Glob_Variable.vi Front Panel',PANEL([['ctl',60,90,'signal','d','DBL'],['ctl',300,90,'stop','b','TF']],0),['File › New…','Global Variable','(or Structures › Global Variable, then double-click it)'],'Create a global variable VI. On its front panel (it has no diagram) place a Numeric Control named signal and a Boolean named stop. Save it as Glob_Variable.vi in the Lab5 folder.',[['signal','Control','d','Numeric Control in the global’s panel'],['stop','Control','b','Push Button or LED']],'A global VI is just storage; each item on its panel is one shared variable.'],
+[1,'Producer loop writes the global','Lab5_zad1.vi Block Diagram',{o:G1o,w:G1w,h:5},['drag Glob_Variable.vi onto the diagram','right-click › Select Item › signal','right-click › Change To Write'],'Upper While Loop: generate a sine sample from the cluster (A, f, dt) using i, write it to the global signal and show it on Chart 1. Wait 100 ms. Write the stop button’s value to the global stop.',[['🌐 signal (write)','Global, write','d','Thick border, arrow on the left side'],['Chart 1','Indicator','d','Waveform Chart'],['🌐 stop (write)','Global, write','b','Written from the stop button']],'Write vs read: a write node has a thick border with the arrow pointing in.','Before the loops start, write False to the global stop, or the second run stops immediately.'],
+[1,'Consumer loop reads it','Lab5_zad1.vi Block Diagram',{o:G2o,w:G2w,h:8},['copy the global node','right-click › Change To Read'],'Lower, separate While Loop: read the global signal into Chart 2. Give it its own Wait with a control (ms to wait). Read the global stop into its loop condition.',[['🌐 signal (read)','Global, read','d','Thin border, arrow on the right'],['ms to wait','Control','i','Right-click Wait › Create › Control'],['🌐 stop (read)','Global, read','b','Wired to the condition']],'No wire connects the loops, so LabVIEW runs them in parallel.'],
+[1,'Run it and compare the charts','Lab5_zad1.vi Front Panel',PANEL([['ind',60,80,'Chart 1 (100 ms)','d','📈'],['ind',60,180,'Chart 2 (ms to wait)','d','📈'],['ctl',320,120,'ms to wait','i','I32'],['ctl',320,220,'stop','b','TF']],1),['Run','set ms to wait 50, then 300'],'With the consumer faster (50 ms) Chart 2 shows flat steps: the same sample read twice. Slower (300 ms) and it skips samples: the sine looks jagged. Screenshot both for the report.',[],'This is the weakness the queue fixes in Task 2. Try the simulation below.'],
+[2,'Obtain a queue before the loops','Lab5_zad2.vi Block Diagram',{o:Q1o,w:Q1w,h:0},['Synchronization › Queue Operations › Obtain Queue','right-click element data type › Create › Constant'],'Place Obtain Queue to the left of both loops. Wire a DBL constant 0 to element data type (it only sets the type). Wire the queue out reference into the upper loop.',[['element data type','Constant','d','DBL 0; the value is ignored'],['queue out','Reference','q','Thin dark wire: a reference to the queue']],'The queue’s data type comes from that constant, so Enqueue and Dequeue will accept and return DBL.','Do not put Obtain Queue inside a loop: it would create a new queue every pass.'],
+[2,'Producer: Enqueue Element','Lab5_zad2.vi Block Diagram',{o:Q1o,w:Q1w,h:5},['Queue Operations › Enqueue Element'],'In the upper loop, put Enqueue Element. Wire the queue reference and the sine sample into it.',[['queue','Reference','q','From Obtain Queue'],['element','Input','d','Orange sample']],'Wire the error in/out terminals too: they force order and carry errors.'],
+[2,'Consumer: Dequeue Element and queue status','Lab5_zad2.vi Block Diagram',{o:Q2o,w:Q2w,h:6},['Queue Operations › Dequeue Element','Queue Operations › Get Queue Status'],'In the lower loop, Dequeue Element (timeout −1 or 1000 ms) gives the oldest sample; wire it to Chart 2. Get Queue Status shows # elements in queue: watch it grow if the consumer is slower.',[['Dequeue element','Output','d','Orange'],['# elements in queue','Indicator','i','Blue I32']],'Dequeue waits while the queue is empty, so the consumer needs no Wait of its own.'],
+[2,'Stop cleanly and release','Lab5_zad2.vi Block Diagram',{o:Q3o,w:Q3w,h:12},['Queue Operations › Release Queue','Boolean › Or'],'After the producer stops, Release Queue. The consumer’s Dequeue then returns an error; OR that error status with False and wire it to the consumer’s loop condition so it ends too. Finish with Simple Error Handler.',[['Release Queue','Function','q','After the producer loop'],['error status','Wire','b','Unbundle the error cluster or use the status from Dequeue']],'This “release to stop the consumer” trick is the standard way to end a producer/consumer.','If the consumer stops first, the producer keeps filling the queue until memory runs out. Stop the producer first.'],
+[2,'Save and screenshot for the report','Report',{o:[['txt',40,80,'Task 1: both charts at two consumer rates, explain lost/repeated samples'],['txt',40,120,'Task 2: # elements in queue growing or staying at 0'],['txt',40,160,'Conclusions: global vs queue, producer/consumer']],h:-1},['File › Save All'],'Save Glob_Variable.vi, Lab5_zad1.vi and Lab5_zad2.vi and take screenshots while running.',[],'Since there is no Lab 5 manual, check with your instructor that these tasks match what was assigned.']];
+
+let cur=0,done=new Set();try{JSON.parse(localStorage.getItem('lab5Done')||'[]').forEach(x=>done.add(x))}catch(e){}
+function list(){let h='',last=0;S.forEach((s,k)=>{if(s[0]!==last){last=s[0];h+=`<li class="task">Task ${s[0]}${STAR.includes(s[0])?' *':''}</li>`}
+ h+=`<li class="${done.has(k)?'ok':''}"><button class="${k===cur?'cur':''}" data-k="${k}"><span class="b">${done.has(k)?'✓':k+1}</span><span>${s[1]}</span></button></li>`});$('list').innerHTML=h}
+function show(){const s=S[cur];$('wt').textContent=s[2];$('sn').textContent=`Step ${cur+1} of ${S.length}`;
+ $('sc').className='scene '+(s[3].fp?'fp':'bd');$('sc').innerHTML=draw(s[3]);
+ $('st').textContent=`${cur+1}. ${s[1]}`;$('cr').innerHTML=s[4].map(t=>`<span>${t}</span>`).join('<i>›</i>');$('sd').textContent=s[5];
+ const tb=$('tt').querySelector('tbody');tb.innerHTML=s[6].map(r=>`<tr><td><b>${r[0]}</b></td><td>${r[1]}</td><td style="white-space:nowrap"><span class="sw" style="border:${r[1]==='Control'?3:1.5}px solid ${K[r[2]]}"></span>${KN[r[2]]}</td><td>${r[3]}</td></tr>`).join('');
+ $('tt').hidden=!s[6].length;$('sw').textContent=s[7];$('sx').hidden=!s[8];$('sx').textContent=s[8]?'⚠ '+s[8]:'';
+ $('prev').disabled=cur===0;$('next').textContent=cur===S.length-1?'Finish':'Done, next step →';list()}
+$('list').addEventListener('click',e=>{const b=e.target.closest('button');if(b){cur=+b.dataset.k;show()}});
+$('prev').onclick=()=>{if(cur>0){cur--;show()}};
+$('next').onclick=()=>{done.add(cur);try{localStorage.setItem('lab5Done',JSON.stringify([...done]))}catch(e){}if(cur<S.length-1)cur++;show()};
+document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.key==='ArrowRight')$('next').click();if(e.key==='ArrowLeft')$('prev').click()});
+show();
+/* chart helper */
+function chart(s,series,lo,hi){const Wd=s.clientWidth,H=s.clientHeight,ml=30,mr=8,mt=10,mb=20,n=series[0].d.length;
+ const x=k=>ml+k*(Wd-ml-mr)/(n-1),y=v=>mt+(1-(v-lo)/(hi-lo))*(H-mt-mb);
+ let g=`<rect x="${ml}" y="${mt}" width="${Wd-ml-mr}" height="${H-mt-mb}" fill="#0b130b"/>`;
+ for(let v=lo;v<=hi+1e-9;v+=(hi-lo)/2)g+=`<text x="2" y="${y(v)+4}" style="font-size:12px">${+v.toFixed(1)}</text>`;
+ series.forEach(sr=>{g+=`<path d="${sr.d.map((v,k)=>(k?'L':'M')+x(k).toFixed(1)+' '+y(v).toFixed(1)).join('')}" fill="none" stroke="${sr.c}" stroke-width="2"/>`});s.innerHTML=g}
+
+let mode='g',run=false,tp=null,tc=null,seq=0,glob=null,q=[],wr=[],rd=[],lost=0,dup=0,lastRead=-1;
+const fmt=a=>a.slice(-18).join(' ');
+function upd(){$('qp').textContent=fmt(wr);$('qc').textContent=fmt(rd);
+ $('qq').innerHTML=mode==='q'?q.slice(0,40).map(v=>`<span style="min-width:24px;height:24px;border-radius:3px;background:var(--int);color:#fff;font:12px 'IBM Plex Mono';display:grid;place-items:center">${v}</span>`).join(''):'<span class="small">(no buffer: a global holds one value)</span>';
+ $('qs').textContent=mode==='g'?`Lost: ${lost} · read twice: ${dup}`:`Lost: 0 · read twice: 0 · waiting in queue: ${q.length}`}
+function prod(){if(!run)return;seq++;wr.push(seq);if(mode==='g'){if(glob!==null&&glob!==lastRead)lost++;glob=seq}else q.push(seq);upd();tp=setTimeout(prod,+$('pr').value)}
+function cons(){if(!run)return;if(mode==='g'){if(glob!==null){if(glob===lastRead)dup++;rd.push(glob);lastRead=glob}}else if(q.length){rd.push(q.shift())}upd();tc=setTimeout(cons,+$('cr').value)}
+function reset(){run=false;clearTimeout(tp);clearTimeout(tc);seq=0;glob=null;q=[];wr=[];rd=[];lost=0;dup=0;lastRead=-1;upd()}
+$('qrun').onclick=()=>{reset();run=true;prod();setTimeout(cons,30)};
+$('qstop').onclick=()=>{run=false;clearTimeout(tp);clearTimeout(tc)};
+$('mg').onclick=()=>{mode='g';$('mg').classList.add('on');$('mq').classList.remove('on');reset()};
+$('mq').onclick=()=>{mode='q';$('mq').classList.add('on');$('mg').classList.remove('on');reset()};
+$('pr').oninput=e=>$('prv').textContent=e.target.value;$('cr').oninput=e=>$('crv').textContent=e.target.value;
+upd();
+
+}
+</script>
+</body>
+</html>

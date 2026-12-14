@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab 2 walkthrough</title>
+<meta name="claude:search" content="A click-by-click interactive walkthrough of LabVIEW Lab 2: timing functions (Tick Count, Wait, Wait Until Next ms Multiple), While Loops, shift registers, Case and For structures, a PWM generator on a Waveform Chart, and a 20-sample moving average filter. Each step shows a mock block diagram with coloured wires, the menu path, and a terminal checklist saying which terminals are controls, indicators or constants and what colour they should be. Includes live simulations of loop timing, PWM and averaging.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning, a patient lab partner who names every terminal
+   IDEA the LabVIEW block diagram itself: white grid, loops as thick grey frames, wires coloured by data type
+   PICTURE a mock diagram per step that grows as you build, the next object ringed in yellow
+   COLOUR white diagram, grey panel #d6d6d6, ink #16181c; blue integer, orange double, green boolean, pink string
+   TYPE IBM Plex Sans 700 + Plex Sans, Plex Mono for values
+   LAYOUT laptop: step list left, diagram + instructions + terminal check right; phone: diagram first, list last */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121417);--ink:light-dark(#16181c,#e9ebee);--mute:light-dark(#5b6068,#a2a8b1);--panel:light-dark(#d6d6d6,#2a2d31);--panel2:light-dark(#c4c4c4,#383c41);--grid:light-dark(#eef1f5,#1b1e22);--line:light-dark(#d9dde3,#30343a);--int:light-dark(#1a4ad6,#6f96ff);--dbl:light-dark(#e06c00,#ff9a3d);--bool:light-dark(#0a8a2a,#3fcf68);--str:light-dark(#d4359b,#ff6cc4);--fn:light-dark(#fdf6d8,#3a3520);--fnl:light-dark(#8a7a2a,#c9b45a);--loop:light-dark(#8b8f96,#7b8088);--hi:#ffcc00;--warn:light-dark(#fff3cd,#3a3218)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(22px,4vw,52px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,4.4vw,46px);line-height:1.05;letter-spacing:-.02em;margin:0 0 10px;text-wrap:balance}
+h2{font-size:clamp(24px,3vw,30px);line-height:1.1;margin:0 0 8px;text-wrap:balance}
+h3{font-size:18px;margin:0 0 6px}
+p{margin:0 0 12px;max-width:68ch}
+.lead{color:var(--mute);font-size:17px}
+.key{display:flex;flex-wrap:wrap;gap:10px 18px;margin-top:12px;font-size:14px}
+.key span{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.key i{display:inline-block;width:26px;height:18px;border-radius:3px;background:var(--bg)}
+.lay{display:grid;grid-template-columns:minmax(0,17em) minmax(0,1fr);gap:24px;align-items:start;margin-top:16px}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:3px}
+.steps button{width:100%;text-align:left;display:grid;grid-template-columns:28px minmax(0,1fr);gap:8px;align-items:center;min-height:44px;padding:5px 10px;border:1px solid transparent;border-radius:8px;background:none;color:var(--ink);font:inherit;font-size:15px;cursor:pointer}
+.steps button:hover{background:var(--grid)}
+.steps button.cur{border-color:var(--ink);background:var(--grid);font-weight:600}
+.steps .b{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;background:var(--grid);border:1px solid var(--line)}
+.steps .ok .b{background:var(--bool);color:#fff;border-color:var(--bool)}
+.task{font-size:13px;color:var(--mute);font-weight:600;margin:10px 0 2px 10px}
+.win{border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.bar{display:flex;justify-content:space-between;gap:8px;padding:7px 12px;font-size:13px;font-weight:600;background:var(--panel2);border-bottom:1px solid var(--line)}
+.scene{overflow-x:auto}
+.scene.bd{background:var(--bg);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:16px 16px}
+.scene.fp{background:var(--panel)}
+.scene svg{display:block;width:100%;min-width:620px;height:auto}
+svg text{font:13px "IBM Plex Sans",sans-serif;fill:var(--ink)}
+svg .m{font:500 12px "IBM Plex Mono",monospace}
+.hi{stroke:var(--hi)!important;stroke-width:4!important;animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{50%{stroke-opacity:.15}}
+@media(prefers-reduced-motion:reduce){.hi{animation:none}}
+.crumbs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:14px 0 6px}
+.crumbs span{background:var(--grid);border:1px solid var(--line);border-radius:6px;padding:3px 9px;font-size:14px;font-weight:500;white-space:nowrap}
+.crumbs i{font-style:normal;color:var(--mute)}
+.why{font-size:15px;color:var(--mute);border-left:4px solid var(--int);padding-left:12px;margin-top:12px}
+.warn{font-size:15px;background:var(--warn);border-radius:8px;padding:10px 12px;margin-top:12px}
+table{border-collapse:collapse;width:100%;font-size:14px;margin-top:12px}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--mute)}
+.sw{display:inline-block;width:22px;height:14px;border-radius:2px;vertical-align:middle;margin-right:6px;background:var(--bg)}
+.nav{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
+button.p{font:inherit;font-size:16px;min-height:44px;border-radius:8px;padding:0 18px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button.p.go{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
+button.p.on{outline:3px solid var(--int)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--int);outline-offset:2px}
+.demos{display:grid;gap:22px;margin-top:12px}
+.demo{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;grid-template-columns:minmax(0,17em) minmax(0,1fr);gap:18px}
+.ctl label{display:block;font-size:14px;font-weight:600}
+input[type=range]{width:100%;height:32px;accent-color:var(--int)}
+.fig{position:relative;height:220px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.small{font-size:14px;color:var(--mute)}
+.out{font:500 15px "IBM Plex Mono",monospace}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+@media(max-width:600px){table{font-size:13px}th,td{padding:5px 4px}}
+@media(max-width:780px){.lay{grid-template-columns:minmax(0,1fr)}.lay>div:first-child{order:2}.demo{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header class="band" style="padding-bottom:6px"><div class="wrap">
+<h1>Lab 2: loops, timing and shift registers, step by step</h1>
+<p class="lead">Five tasks, 18 steps. Every step lists each terminal: is it a control, an indicator or a constant, and what colour it must be. If your colour or border differs from the table, stop and fix it before wiring on.</p>
+<div class="key">
+<span><i style="border:3px solid var(--int)"></i>thick border = control (input)</span>
+<span><i style="border:1.5px solid var(--int)"></i>thin border = indicator (output)</span>
+<span><i style="border:1px solid var(--int);background:var(--grid)"></i>no frame, value inside = constant</span>
+<span><i style="background:var(--int)"></i>blue integer</span><span><i style="background:var(--dbl)"></i>orange double</span><span><i style="background:var(--bool)"></i>green Boolean</span><span><i style="background:var(--str)"></i>pink string</span>
+</div>
+</div></header>
+
+<section class="band" style="padding-top:8px"><div class="wrap lay">
+<div><ol class="steps" id="list" aria-label="Steps"></ol></div>
+<div>
+ <div class="win"><div class="bar"><span id="wt"></span><span id="sn"></span></div><div class="scene bd" id="sc"></div></div>
+ <h2 id="st" style="margin-top:18px"></h2>
+ <div class="crumbs" id="cr"></div>
+ <p id="sd"></p>
+ <div class="warn" id="sx" hidden></div>
+ <table id="tt"><thead><tr><th>Terminal</th><th>Kind</th><th>Colour</th><th>How to get it</th></tr></thead><tbody></tbody></table>
+ <div class="why" id="sw"></div>
+ <div class="nav"><button class="p" id="prev">← Back</button><button class="p go" id="next">Done, next step →</button></div>
+</div>
+</div></section>
+
+<section class="band" style="background:var(--panel)"><div class="wrap">
+<h2>Try each program before you build it</h2>
+<div class="demos">
+ <div class="demo">
+  <div>
+   <h3>Task 1: Wait vs Wait Until Next ms Multiple</h3>
+   <div class="seg"><button class="p on" id="fW">Wait (ms)</button><button class="p" id="fU">Wait Until Next ms Multiple</button></div>
+   <div class="ctl"><label for="tw">Milliseconds to wait: <span id="twv">100</span></label><input type="range" id="tw" min="10" max="200" step="10" value="100"></div>
+   <div class="ctl"><label for="tc">Code inside loop takes: <span id="tcv">30</span> ms</label><input type="range" id="tc" min="0" max="250" step="10" value="30"></div>
+   <p class="small" id="tx"></p>
+  </div>
+  <div><div class="fig"><svg id="tf" aria-label="Timeline of loop iterations"></svg></div><div class="out" id="to"></div></div>
+ </div>
+ <div class="demo">
+  <div>
+   <h3>Tasks 3 and 4: PWM on a Waveform Chart</h3>
+   <div class="ctl"><label for="pd">W [%] (duty): <span id="pdv">30</span></label><input type="range" id="pd" min="0" max="100" value="30"></div>
+   <div class="ctl"><label for="pp">Okres [ms] (period): <span id="ppv">1000</span></label><input type="range" id="pp" min="200" max="2000" step="100" value="1000"></div>
+   <p class="small">Each loop pass waits Okres/100 ms and adds 1 to the counter. Remainder of counter ÷ 100 is the phase; output is 1 while phase &lt; W. Frequency = 1000 / Okres Hz.</p>
+   <div class="out" id="po"></div>
+  </div>
+  <div class="fig"><svg id="pf" aria-label="PWM chart"></svg></div>
+ </div>
+ <div class="demo">
+  <div>
+   <h3>Task 5: slider + 20-sample average at 50 Hz</h3>
+   <div class="ctl"><label for="ms">Drag the slider (signal): <span id="msv">5.0</span></label><input type="range" id="ms" min="0" max="10" step="0.1" value="5"></div>
+   <div class="ctl"><label for="mn">Samples averaged: <span id="mnv">20</span></label><input type="range" id="mn" min="1" max="60" value="20"></div>
+   <p class="small">White = raw slider, green = Mean PtByPt output. More samples gives a smoother but later (delayed) line: 20 samples at 50 Hz is a 0.4 s window.</p>
+  </div>
+  <div class="fig"><svg id="mf" aria-label="Raw and averaged signal chart"></svg></div>
+ </div>
+</div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>Review question answers</h2>
+<p><b>1. Basic structures:</b> While Loop, For Loop, Case Structure, Sequence (flat/stacked), Event Structure, plus Shift Register and Feedback Node to carry data between iterations.</p>
+<p><b>2. Case vs Select:</b> Select chooses between two values; both inputs are always computed. A Case structure chooses which block of code runs, so only the selected case executes, and it can have many cases (Boolean, integer, string or enum selector).</p>
+<p><b>3. Timing functions:</b> Tick Count (ms) reads the millisecond timer; Wait (ms) pauses for a duration; Wait Until Next ms Multiple waits until the timer reaches a multiple of the value, which keeps a steady loop rate; plus Elapsed Time, Time Delay and Get Date/Time In Seconds.</p>
+<p><b>4. Basic data types:</b> numeric (I32 and U32 integers in blue, DBL floating point in orange), Boolean (green), string (pink), plus arrays, clusters (brown or pink), waveform and enum.</p>
+</div></section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const K={i:'var(--int)',d:'var(--dbl)',b:'var(--bool)',s:'var(--str)'};
+const KN={i:'blue (integer)',d:'orange (double)',b:'green (Boolean)',s:'pink (string)'};
+/* diagram primitives; every object: [type,x,y,label,dtype,text] */
+function obj(o,hi){const [t,x,y,l,k,tx]=o;const c=K[k]||'var(--fnl)';const H=hi?' class="hi"':'';
+ if(t==='loop'||t==='for'){return `<rect x="${x}" y="${y}" width="${o[3]}" height="${o[4]}" fill="none" stroke="var(--loop)" stroke-width="6"${H}/><text x="${x+4}" y="${y-6}">${o[5]}</text>`+(t==='loop'?`<rect x="${x+8}" y="${y+o[4]-26}" width="18" height="18" fill="var(--bg)" stroke="var(--int)"/><text x="${x+13}" y="${y+o[4]-12}" style="fill:var(--int)">i</text><circle cx="${x+o[3]-20}" cy="${y+o[4]-18}" r="8" fill="#c8102e"${H}/>`:`<rect x="${x+8}" y="${y+8}" width="18" height="18" fill="var(--bg)" stroke="var(--int)"/><text x="${x+12}" y="${y+22}" style="fill:var(--int)">N</text><rect x="${x+8}" y="${y+o[4]-26}" width="18" height="18" fill="var(--bg)" stroke="var(--int)"/><text x="${x+13}" y="${y+o[4]-12}" style="fill:var(--int)">i</text>`)}
+ if(t==='case')return `<rect x="${x}" y="${y}" width="${o[3]}" height="${o[4]}" fill="none" stroke="var(--loop)" stroke-width="5"${H}/><rect x="${x+o[3]/2-34}" y="${y-10}" width="68" height="20" fill="var(--bg)" stroke="var(--loop)"/><text x="${x+o[3]/2-24}" y="${y+5}">◂ ${o[5]} ▸</text><rect x="${x-6}" y="${y+o[4]/2-8}" width="12" height="16" fill="var(--bool)"/>`;
+ if(t==='ctl'||t==='ind')return `<rect x="${x}" y="${y}" width="44" height="26" rx="3" fill="var(--bg)" stroke="${c}" stroke-width="${t==='ctl'?3.5:1.5}"${H}/><text x="${x+7}" y="${y+18}" class="m" style="fill:${c}">${tx}</text><text x="${x-2}" y="${y-6}">${l}</text>`;
+ if(t==='const')return `<rect x="${x}" y="${y}" width="${Math.max(30,tx.length*8+12)}" height="22" fill="var(--grid)" stroke="${c}"${H}/><text x="${x+6}" y="${y+16}" class="m" style="fill:${c}">${tx}</text>`;
+ if(t==='fn')return `<rect x="${x}" y="${y}" width="${o[5]||40}" height="34" rx="3" fill="var(--fn)" stroke="var(--fnl)"${H}/><text x="${x+5}" y="${y+21}" style="font-size:12px">${l}</text>`;
+ if(t==='tri')return `<path d="M${x} ${y} L${x+34} ${y+16} L${x} ${y+32}Z" fill="var(--fn)" stroke="var(--fnl)"${H}/><text x="${x+4}" y="${y+21}" style="font-size:12px">${l}</text>`;
+ if(t==='sr')return `<rect x="${x}" y="${y}" width="14" height="16" fill="${c}"${H}/><path d="M${x+3} ${y+(l==='L'?5:11)} l4 ${l==='L'?6:-6} l4 ${l==='L'?-6:6}" stroke="#fff" fill="none"/>`;
+ if(t==='txt')return `<text x="${x}" y="${y}" style="fill:var(--mute)">${l}</text>`;
+ return ''}
+function draw(st){const objs=st.o,hi=st.h??-1;
+ const w=(st.w||[]).map(([d,k])=>`<path d="${d}" fill="none" stroke="${K[k]}" stroke-width="${k==='s'||k==='d'?3:2}"/>`).join('');
+ return `<svg viewBox="0 0 680 360">${w}${objs.map((o,k)=>obj(o,k===hi)).join('')}</svg>`}
+/* reusable chunks */
+const LOOP=['loop',90,40,520,290,'While Loop'];
+const STOPc=['ctl',540,280,'stop','b','TF'];
+const T1o=[LOOP,STOPc,['fn',20,90,'⏱ start',0,56],['fn',170,150,'⏱ ms',0,48],['sr',83,240,'L','i'],['sr',603,240,'R','i'],['tri',300,110,'x−y'],['tri',300,200,'x−y'],['ind',420,110,'Working time [ms]','i','U32'],['ind',420,200,'Okres [ms]','i','U32'],['fn',170,280,'+1',0,30],['tri',300,260,'÷'],['ind',420,262,'Okres średni [ms]','d','DBL'],['ctl',200,58,'milliseconds to wait','i','I32'],['fn',300,54,'⌛ Wait',0,58]];
+const T1w=[['M76 107 H120 V130 H300','i'],['M218 167 H250 V208 H300','i'],['M250 167 V116 H300','i'],['M250 167 H560 V248 H603','i'],['M97 248 H280 V222 H300','i'],['M334 126 H420','i'],['M334 216 H420','i'],['M370 126 V250 H285 V268 H300','i'],['M116 312 H170','i'],['M200 297 H260 V286 H300','i'],['M334 276 H420','d'],['M244 71 H300','i']];
+const T2o=[LOOP,STOPc,['ctl',160,90,'on','s','abc'],['ctl',160,210,'off','s','abc'],['ctl',160,150,'Boolean','b','TF'],['fn',330,148,'?: Select',0,70],['ind',460,151,'on/off','s','abc'],['const',330,62,'','i','50'],['fn',400,52,'⌛ Wait',0,58]];
+const T2w=[['M204 103 H300 V152 H330','s'],['M204 223 H300 V178 H330','s'],['M204 163 H330','b'],['M400 165 H460','s'],['M362 73 H400','i']];
+const T3o=[LOOP,STOPc,['ctl',130,70,'Okres [ms]','d','DBL'],['const',130,120,'','i','100'],['tri',230,82,'÷'],['fn',300,80,'⌛ Wait',0,58],['sr',83,200,'L','i'],['sr',603,200,'R','i'],['const',30,198,'','i','0'],['tri',150,192,'+1'],['fn',240,200,'R  IQ',0,50],['const',200,250,'','i','100'],['ctl',300,270,'W[%]','d','DBL'],['tri',350,200,'<'],['fn',420,200,'?1:0',0,46],['ind',500,200,'Waveform Chart','d','📈']];
+const T3w=[['M174 83 H200 V90 H230','d'],['M166 131 H200 V106 H230','i'],['M264 98 H300','d'],['M62 209 H83','i'],['M97 208 H150','i'],['M184 208 H240','i'],['M210 208 V180 H570 V208 H603','i'],['M230 261 H236 V226 H240','i'],['M290 217 H350','i'],['M344 283 H330 V226 H350','d'],['M384 216 H420','b'],['M466 217 H500','i']];
+const T4o=[LOOP,STOPc,['for',190,90,250,200,'For Loop'],['const',140,80,'','i','100'],['ctl',110,250,'W[%]','d','DBL'],['tri',240,170,'<'],['case',300,130,110,120,'True'],['const',345,180,'','d','1'],['fn',220,105,'⌛ Wait',0,58],['ind',490,180,'Waveform Chart','d','📈']];
+const T4w=[['M172 91 H190 V107 H198','i'],['M216 272 H226 V194 H240','i'],['M154 263 H230 V178 H240','d'],['M274 186 H294','b'],['M377 191 H490','d']];
+const T5o=[LOOP,STOPc,['ctl',140,110,'Signal (slider)','d','DBL'],['fn',260,170,'Mean PtByPt',0,90],['const',190,230,'','i','20'],['fn',400,120,'Bundle',0,56],['ind',490,125,'Waveform Chart','d','📈'],['const',330,62,'','i','20'],['fn',380,56,'⌛ Wait',0,58]];
+const T5w=[['M184 123 H230 V187 H260','d'],['M230 123 H400','d'],['M222 241 H245 V198 H260','i'],['M350 187 H380 V145 H400','d'],['M456 137 H490','d'],['M362 73 H380','i']];
+const PANEL=(items,hi)=>({fp:1,o:items,h:hi});
+/* step: [task,title,window,state,crumbs,text,terminals,why,warn] terminals: [name,kind,dtype,how] */
+const S=[
+[1,'New VI for Task 1','Project Explorer',{o:[['txt',40,80,'Project › My Computer › Lab2 › right-click › New › VI'],['txt',40,120,'Save as Lab2_zad1.vi (Ctrl+S)'],['txt',40,160,'Ctrl+T tiles front panel and block diagram']],h:-1},['Right-click Lab2 folder','New','VI'],'In the project from Lab 1, right-click the Lab2 virtual folder, New, VI. Save it as Lab2_zad1.vi. Press Ctrl+T so the front panel and block diagram sit side by side.',[],'Keep one VI per task; the report has one block per task.'],
+[1,'Place a While Loop and its STOP button','Lab2_zad1.vi Block Diagram',{o:[LOOP,STOPc],h:1},['Right-click diagram','Programming','Structures','While Loop','drag a rectangle'],'Drag a large While Loop. Then right-click the red loop condition terminal (bottom right) and choose Create Control. A STOP button appears on the front panel.',[['stop','Control','b','Right-click loop condition › Create Control'],['i','Built in','i','Already inside the loop, bottom left']],'Create Control on the condition gives the right type automatically. A STOP button defaults to Latch when released.'],
+[1,'Two Tick Counts: one outside, one inside','Lab2_zad1.vi Block Diagram',{o:T1o.slice(0,4),h:3},['Right-click diagram','Programming','Timing','Tick Count (ms)'],'Put one Tick Count to the left of the loop (start time, read once) and one inside the loop (read every pass).',[['Tick Count outputs','Function output','i','Timing palette; output is U32']],'The outside one runs once before the loop starts because of dataflow.'],
+[1,'Add a shift register','Lab2_zad1.vi Block Diagram',{o:T1o.slice(0,6),w:[T1w[0],T1w[3]],h:5},['Right-click the loop’s left or right border','Add Shift Register'],'Right-click the loop border and Add Shift Register. Wire the inner Tick Count to the right terminal. Wire the outside Tick Count to the left terminal (this initialises it).',[['Shift register','Loop terminal','i','Turns blue once you wire a U32 into it']],'The left terminal gives the value stored on the previous pass. Uninitialised, it starts at 0 and the first period is huge.'],
+[1,'Subtract to get period and working time','Lab2_zad1.vi Block Diagram',{o:T1o.slice(0,10),w:T1w.slice(0,7),h:9},['Programming','Numeric','Subtract','then right-click output › Create › Indicator'],'Place two Subtract nodes. Top: inner tick (x) minus start tick (y) = working time. Bottom: inner tick minus shift register = period (Okres). Right-click each Subtract output, Create, Indicator.',[['Working time [ms]','Indicator','i','Right-click Subtract output › Create › Indicator'],['Okres [ms]','Indicator','i','Same']],'Create Indicator on an output always matches the type. If you see a thick border, you made a control by mistake: right-click › Change to Indicator.'],
+[1,'Average period = working time ÷ (i+1)','Lab2_zad1.vi Block Diagram',{o:T1o.slice(0,13),w:T1w.slice(0,11),h:12},['Programming','Numeric','Increment','then Divide'],'Wire i into Increment (+1). Divide working time by that. Right-click the Divide output, Create, Indicator: Okres średni.',[['Okres średni [ms]','Indicator','d','Divide always outputs DBL, so it is orange']],'Integer ÷ integer in LabVIEW gives a DBL; the orange colour is correct here.'],
+[1,'Add Wait (ms), then compare the timing functions','Lab2_zad1.vi Block Diagram',{o:T1o,w:T1w,h:14},['Programming','Timing','Wait (ms)','right-click its input › Create › Control'],'Place Wait (ms) inside the loop. Right-click its input, Create, Control: milliseconds to wait. Run, try 100 ms and watch Okres. Then right-click Wait › Replace › Wait Until Next ms Multiple and run again. Note the difference in the report (try the demo below).',[['milliseconds to wait','Control','i','Right-click Wait input › Create › Control']],'Wait (ms) runs in parallel with the rest of the loop: period = the longer of the wait and the code. Wait Until Next ms Multiple lines passes up with the clock, so the first pass is shorter.'],
+[2,'Task 2 front panel: texts, switch, result','Lab2_zad2.vi Front Panel',PANEL([['ctl',60,60,'on','s','abc'],['ctl',60,140,'off','s','abc'],['ctl',300,60,'Boolean','b','TF'],['ind',300,140,'on/off','s','abc'],['ctl',300,240,'stop','b','TF']],3),['Right-click panel','String & Path','String Control ×2, String Indicator ×1','Boolean','Toggle Switch'],'New VI Lab2_zad2.vi. Place two String Controls (name them on and off, type ON text and OFF text into them), a Toggle Switch, and one String Indicator named on/off.',[['on, off','Control','s','Modern › String & Path › String Control'],['Boolean','Control','b','Modern › Boolean › Vertical Toggle Switch'],['on/off','Indicator','s','Modern › String & Path › String Indicator']],'Typing into a control on the front panel is how the user picks the texts. Right-click › Data Operations › Make Current Value Default keeps them after closing.'],
+[2,'Wire Select in a loop at 20 Hz','Lab2_zad2.vi Block Diagram',{o:T2o,w:T2w,h:5},['Programming','Comparison','Select','+ Timing › Wait (ms)'],'Wrap everything in a While Loop with STOP. Place Select. Wire on → top (t), Boolean → middle (s), off → bottom (f), output → on/off. Right-click the Wait input › Create › Constant and type 50.',[['on → t, off → f','Control → input','s','Wire the string controls first'],['50','Constant','i','Right-click Wait (ms) input › Create › Constant'],['on/off','Indicator','s','Select output']],'20 Hz means one pass every 1000/20 = 50 ms.','Do not use Create › Constant on an unwired Select input: Select does not know its type yet, so you get a blue or orange number constant. Wire the pink string controls first, or take a String Constant from Programming › String.'],
+[3,'Task 3 front panel: duty slider, period, chart','Lab2_zad3.vi Front Panel',PANEL([['ctl',60,70,'W[%] slide 0–100','d','DBL'],['ctl',60,160,'Okres [ms]','d','DBL'],['ind',260,90,'Waveform Chart','d','📈'],['ctl',260,240,'stop','b','TF']],2),['Numeric','Vertical Pointer Slide','+ Numeric Control','+ Graph › Waveform Chart'],'New VI Lab2_zad3.vi. Place a Vertical Pointer Slide (W[%]); double-click its top scale number and type 100. Add a Numeric Control (Okres [ms], set to 1000) and a Waveform Chart. Set the chart Y scale to −0.1 … 1.1 (right-click › Y Scale › untick AutoScale).',[['W[%]','Control','d','Modern › Numeric › Vertical Pointer Slide'],['Okres [ms]','Control','d','Modern › Numeric › Numeric Control'],['Waveform Chart','Indicator','d','Modern › Graph › Waveform Chart']],'A chart keeps history and scrolls; a graph redraws a whole array each time.'],
+[3,'Loop pace: Okres ÷ 100 into Wait','Lab2_zad3.vi Block Diagram',{o:T3o.slice(0,6),w:T3w.slice(0,3),h:5},['Numeric','Divide','→ Timing › Wait (ms)'],'Inside a While Loop: Okres ÷ 100 → Wait (ms). Right-click the Divide bottom input › Create › Constant and type 100 (this one is a correct numeric constant).',[['Okres [ms]','Control','d','Panel terminal'],['100','Constant','i','Right-click Divide y input › Create › Constant'],['Wait input','Function input','i','A small red coercion dot appears: DBL → I32 is fine']],'100 passes make one PWM period, so 1 % of duty = one pass.'],
+[3,'Counter with a shift register and Quotient & Remainder','Lab2_zad3.vi Block Diagram',{o:T3o.slice(0,12),w:T3w.slice(0,8),h:10},['Border › Add Shift Register','Numeric › Increment','Numeric › Quotient & Remainder'],'Add a shift register, initialise it with constant 0 outside the loop. Left SR → Increment → right SR. Also wire the count into Quotient & Remainder with y = 100. Use the R (remainder) output: the phase 0…99.',[['0','Constant','i','Right-click left SR outside edge › Create › Constant'],['100','Constant','i','Right-click Q&R y input › Create › Constant'],['phase (R)','Wire','i','Remainder output, blue']],'You could use i instead of a shift register; the manual asks for the shift register version.'],
+[3,'Compare with W and plot 0 or 1','Lab2_zad3.vi Block Diagram',{o:T3o,w:T3w,h:14},['Comparison','Less?','Boolean','Boolean To (0,1)','→ Waveform Chart'],'Less?: phase (x) < W (y). Its green output goes into Boolean To (0,1), whose output wires to the chart. Run and move the slider.',[['Less? output','Wire','b','Green Boolean'],['Boolean To (0,1) output','Wire','i','Blue I16; chart accepts it'],['Waveform Chart','Indicator','d','Panel terminal']],'Frequency of the PWM = 1000 / Okres. Okres 1000 ms gives 1 Hz.'],
+[4,'Same PWM with While + For + Case','Lab2_zad4.vi Block Diagram',{o:T4o,w:T4w,h:6},['Structures','For Loop (inside the While)','Structures','Case Structure'],'Inside the While Loop place a For Loop with N = 100 (right-click N › Create › Constant). Inside it: Wait (Okres/100), compare For-loop i < W, wire the green result into a Case selector. True case: constant 1. False case: constant 0. Wire the case output out through the For Loop border to the chart: the tunnel auto-indexes the 100 values into an array, and the chart plots all of them each While pass.',[['100 → N','Constant','i','Right-click N › Create › Constant'],['1 / 0 in cases','Constant','d','Right-click the case output tunnel › Create › Constant, in each case'],['Case output tunnel','Tunnel','d','Must be filled in both cases, else it shows white and the VI breaks']],'Each While pass now draws one full PWM period.','A hollow (white) output tunnel means one case does not supply a value. Click through both cases with the ◂ ▸ arrows.'],
+[5,'Task 5 panel: slider and a two-plot chart','Lab2_zad5.vi Front Panel',PANEL([['ctl',60,90,'Signal slider 0–10','d','DBL'],['ind',260,90,'Waveform Chart (2 plots)','d','📈'],['ctl',260,240,'stop','b','TF']],1),['Numeric','Horizontal Pointer Slide','Graph','Waveform Chart'],'New VI Lab2_zad5.vi. Place a slide and a Waveform Chart. Drag the chart’s plot legend down to show two entries: raw and averaged.',[['Signal','Control','d','Modern › Numeric › Horizontal Pointer Slide'],['Waveform Chart','Indicator','d','Modern › Graph › Waveform Chart']],'A chart fed a cluster of two numbers draws two plots.'],
+[5,'Loop at 50 Hz with Mean PtByPt','Lab2_zad5.vi Block Diagram',{o:T5o.slice(0,5).concat(T5o.slice(7)),w:[T5w[0],T5w[2],T5w[5]],h:3},['Signal Processing','Point By Point','Prob & Stat','Mean PtByPt'],'While Loop with Wait 20 ms (1000/50). Place Mean PtByPt.vi, wire the slider into x, and set sample length to 20 (right-click input › Create › Constant).',[['20 (wait)','Constant','i','Right-click Wait input › Create › Constant'],['20 (sample length)','Constant','i','Right-click Mean PtByPt sample length › Create › Constant'],['Mean output','Wire','d','Orange DBL']],'Mean PtByPt keeps the last 20 samples itself, like a shift register holding an array.'],
+[5,'Bundle raw + mean into the chart','Lab2_zad5.vi Block Diagram',{o:T5o,w:T5w,h:5},['Programming','Cluster, Class & Variant','Bundle','→ Waveform Chart'],'Place Bundle, drag it to 2 inputs. Top = raw slider, bottom = mean. Wire its output to the chart. Run and drag the slider fast: the averaged line lags and smooths.',[['Bundle output','Wire','d','Brown/pink cluster wire, that is correct'],['Waveform Chart','Indicator','d','Accepts the cluster as 2 plots']],'Without Bundle, wiring two numbers into one chart is impossible; Build Array would also work.'],
+[5,'Save, screenshot, write it up','Report',{o:[['txt',40,80,'For each task: flowchart · front panel + description · block diagram + description'],['txt',40,120,'Add measured periods for Wait vs Wait Until Next ms Multiple'],['txt',40,160,'Conclusions + review question answers (bottom of this page)']],h:-1},['File','Save All','Ctrl+Shift+S'],'Save all five VIs. Take screenshots of each front panel while running and each block diagram (Edit › Clean Up Diagram first). Paste into the report template.',[],'Starred tasks 1 to 4 are required; Task 5 is the extension.']];
+let cur=0,done=new Set();try{JSON.parse(localStorage.getItem('lab2Done')||'[]').forEach(x=>done.add(x))}catch(e){}
+function list(){let h='',last=0;S.forEach((s,k)=>{if(s[0]!==last){last=s[0];h+=`<li class="task">Task ${s[0]}${s[0]<5?' *':''}</li>`}
+ h+=`<li class="${done.has(k)?'ok':''}"><button class="${k===cur?'cur':''}" data-k="${k}"><span class="b">${done.has(k)?'✓':k+1}</span><span>${s[1]}</span></button></li>`});$('list').innerHTML=h}
+function show(){const s=S[cur];$('wt').textContent=s[2];$('sn').textContent=`Step ${cur+1} of ${S.length}`;
+ $('sc').className='scene '+(s[3].fp?'fp':'bd');$('sc').innerHTML=draw(s[3]);
+ $('st').textContent=`${cur+1}. ${s[1]}`;$('cr').innerHTML=s[4].map(t=>`<span>${t}</span>`).join('<i>›</i>');$('sd').textContent=s[5];
+ const tb=$('tt').querySelector('tbody');tb.innerHTML=s[6].map(r=>`<tr><td><b>${r[0]}</b></td><td>${r[1]}</td><td style="white-space:nowrap"><span class="sw" style="border:${r[1]==='Control'?3:1.5}px solid ${K[r[2]]}"></span>${KN[r[2]]}</td><td>${r[3]}</td></tr>`).join('');
+ $('tt').hidden=!s[6].length;$('sw').textContent=s[7];$('sx').hidden=!s[8];$('sx').textContent=s[8]?'⚠ '+s[8]:'';
+ $('prev').disabled=cur===0;$('next').textContent=cur===S.length-1?'Finish':'Done, next step →';list()}
+$('list').addEventListener('click',e=>{const b=e.target.closest('button');if(b){cur=+b.dataset.k;show()}});
+$('prev').onclick=()=>{if(cur>0){cur--;show()}};
+$('next').onclick=()=>{done.add(cur);try{localStorage.setItem('lab2Done',JSON.stringify([...done]))}catch(e){}if(cur<S.length-1)cur++;show()};
+document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.key==='ArrowRight')$('next').click();if(e.key==='ArrowLeft')$('prev').click()});
+show();
+/* demo 1: timing */
+let fn='W';
+function timing(){const w=+$('tw').value,c=+$('tc').value;$('twv').textContent=w;$('tcv').textContent=c;
+ const s=$('tf'),Wd=s.clientWidth,H=s.clientHeight;let t=37,its=[];
+ for(let k=0;k<8;k++){const st=t;const end=fn==='W'?st+Math.max(w,c):Math.max(st+c,Math.ceil((st+0.001)/w)*w);its.push([st,end]);t=end}
+ const tot=its[its.length-1][1],x=v=>40+(v-its[0][0])/(tot-its[0][0])*(Wd-60),rowH=Math.min(22,(H-40)/8);
+ let g='';its.forEach(([a,b],k)=>{const y=10+k*rowH;g+=`<rect x="${x(a)}" y="${y}" width="${Math.max(2,x(a+Math.min(c,b-a))-x(a))}" height="${rowH-6}" fill="var(--dbl)"/><rect x="${x(a+Math.min(c,b-a))}" y="${y}" width="${Math.max(0,x(b)-x(a+Math.min(c,b-a)))}" height="${rowH-6}" fill="none" stroke="var(--int)" stroke-dasharray="3 2"/><text x="4" y="${y+rowH-9}" style="font-size:12px">i=${k}</text>`});
+ g+=`<text x="40" y="${H-8}" style="font-size:12px;fill:var(--mute)">orange = your code, dashed = waiting</text>`;s.innerHTML=g;
+ const per=its.map(([a,b])=>Math.round(b-a));$('to').textContent='Okres per pass [ms]: '+per.join(', ');
+ $('tx').textContent=fn==='W'?`Wait runs in parallel with the code, so each pass takes max(${w}, ${c}) = ${Math.max(w,c)} ms. Every pass is equal, but if code time varies, so does the period.`:`Passes end on the next multiple of ${w} ms of the system clock. The first pass is shorter (it just catches up). If the code takes longer than ${w} ms, the pass runs late and the next one waits for the following multiple, so periods become uneven.`}
+$('fW').onclick=()=>{fn='W';$('fW').classList.add('on');$('fU').classList.remove('on');timing()};
+$('fU').onclick=()=>{fn='U';$('fU').classList.add('on');$('fW').classList.remove('on');timing()};
+$('tw').oninput=timing;$('tc').oninput=timing;const roT=new ResizeObserver(timing);roT.observe($('tf'));
+/* chart helper */
+function chart(s,series,lo,hi){const Wd=s.clientWidth,H=s.clientHeight,ml=30,mr=8,mt=10,mb=20,n=series[0].d.length;
+ const x=k=>ml+k*(Wd-ml-mr)/(n-1),y=v=>mt+(1-(v-lo)/(hi-lo))*(H-mt-mb);
+ let g=`<rect x="${ml}" y="${mt}" width="${Wd-ml-mr}" height="${H-mt-mb}" fill="#0b130b"/>`;
+ for(let v=lo;v<=hi+1e-9;v+=(hi-lo)/2)g+=`<text x="2" y="${y(v)+4}" style="font-size:12px">${+v.toFixed(1)}</text>`;
+ series.forEach(sr=>{g+=`<path d="${sr.d.map((v,k)=>(k?'L':'M')+x(k).toFixed(1)+' '+y(v).toFixed(1)).join('')}" fill="none" stroke="${sr.c}" stroke-width="2"/>`});s.innerHTML=g}
+/* demo 2: PWM chart, live */
+let cnt=0,pbuf=Array(200).fill(0),pt=null;
+function pwmStep(){const W=+$('pd').value;pbuf.push((cnt%100)<W?1:0);pbuf.shift();cnt++;chart($('pf'),[{d:pbuf,c:'#7CFF7C'}],-0.1,1.1)}
+function pwmCfg(){const W=+$('pd').value,P=+$('pp').value;$('pdv').textContent=W;$('ppv').textContent=P;$('po').textContent=`Wait ${P/100} ms per pass · f = ${(1000/P).toFixed(2)} Hz (chart runs 4× faster)`;
+ clearInterval(pt);pt=setInterval(pwmStep,Math.max(5,P/100/4))}
+$('pd').oninput=pwmCfg;$('pp').oninput=pwmCfg;pwmCfg();
+/* demo 3: moving average at 50 Hz */
+let raw=Array(150).fill(5),avg=Array(150).fill(5);
+setInterval(()=>{const v=+$('ms').value,n=+$('mn').value;$('msv').textContent=v.toFixed(1);$('mnv').textContent=n;
+ raw.push(v);raw.shift();const last=raw.slice(-n);avg.push(last.reduce((a,b)=>a+b,0)/last.length);avg.shift();
+ chart($('mf'),[{d:raw,c:'#ffffff'},{d:avg,c:'#7CFF7C'}],0,10)},20);
+}
+</script>
+</body>
+</html>

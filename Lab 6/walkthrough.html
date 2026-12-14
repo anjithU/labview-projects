@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab 6 walkthrough</title>
+<meta name="claude:search" content="A click-by-click interactive walkthrough of LabVIEW Lab 6: a state machine with a type-defined enum in a shift register, an Event Structure waiting state, validating user input with error clusters and dialogs, saving measurement parameters to a txt file and reading them back. Mock block diagrams with coloured wires, a terminal checklist per step, and a live state machine simulator that writes a sample file.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning, a patient lab partner who names every terminal
+   IDEA the LabVIEW block diagram itself: white grid, loops as thick grey frames, wires coloured by data type
+   PICTURE a mock diagram per step that grows as you build, the next object ringed in yellow
+   COLOUR white diagram, grey panel #d6d6d6, ink #16181c; blue integer, orange double, green boolean, pink string
+   TYPE IBM Plex Sans 700 + Plex Sans, Plex Mono for values
+   LAYOUT laptop: step list left, diagram + instructions + terminal check right; phone: diagram first, list last */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121417);--ink:light-dark(#16181c,#e9ebee);--mute:light-dark(#5b6068,#a2a8b1);--panel:light-dark(#d6d6d6,#2a2d31);--panel2:light-dark(#c4c4c4,#383c41);--grid:light-dark(#eef1f5,#1b1e22);--line:light-dark(#d9dde3,#30343a);--int:light-dark(#1a4ad6,#6f96ff);--dbl:light-dark(#e06c00,#ff9a3d);--bool:light-dark(#0a8a2a,#3fcf68);--str:light-dark(#d4359b,#ff6cc4);--fn:light-dark(#fdf6d8,#3a3520);--fnl:light-dark(#8a7a2a,#c9b45a);--loop:light-dark(#8b8f96,#7b8088);--hi:#ffcc00;--warn:light-dark(#fff3cd,#3a3218);--clu:light-dark(#8b5a2b,#c98a50);--err:light-dark(#a08a00,#d8c040)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(22px,4vw,52px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,4.4vw,46px);line-height:1.05;letter-spacing:-.02em;margin:0 0 10px;text-wrap:balance}
+h2{font-size:clamp(24px,3vw,30px);line-height:1.1;margin:0 0 8px;text-wrap:balance}
+h3{font-size:18px;margin:0 0 6px}
+p{margin:0 0 12px;max-width:68ch}
+.lead{color:var(--mute);font-size:17px}
+.key{display:flex;flex-wrap:wrap;gap:10px 18px;margin-top:12px;font-size:14px}
+.key span{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.key i{display:inline-block;width:26px;height:18px;border-radius:3px;background:var(--bg)}
+.lay{display:grid;grid-template-columns:minmax(0,17em) minmax(0,1fr);gap:24px;align-items:start;margin-top:16px}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:3px}
+.steps button{width:100%;text-align:left;display:grid;grid-template-columns:28px minmax(0,1fr);gap:8px;align-items:center;min-height:44px;padding:5px 10px;border:1px solid transparent;border-radius:8px;background:none;color:var(--ink);font:inherit;font-size:15px;cursor:pointer}
+.steps button:hover{background:var(--grid)}
+.steps button.cur{border-color:var(--ink);background:var(--grid);font-weight:600}
+.steps .b{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;background:var(--grid);border:1px solid var(--line)}
+.steps .ok .b{background:var(--bool);color:#fff;border-color:var(--bool)}
+.task{font-size:13px;color:var(--mute);font-weight:600;margin:10px 0 2px 10px}
+.win{border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.bar{display:flex;justify-content:space-between;gap:8px;padding:7px 12px;font-size:13px;font-weight:600;background:var(--panel2);border-bottom:1px solid var(--line)}
+.scene{overflow-x:auto}
+.scene.bd{background:var(--bg);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:16px 16px}
+.scene.fp{background:var(--panel)}
+.scene svg{display:block;width:100%;min-width:620px;height:auto}
+svg text{font:13px "IBM Plex Sans",sans-serif;fill:var(--ink)}
+svg .m{font:500 12px "IBM Plex Mono",monospace}
+.hi{stroke:var(--hi)!important;stroke-width:4!important;animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{50%{stroke-opacity:.15}}
+@media(prefers-reduced-motion:reduce){.hi{animation:none}}
+.crumbs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:14px 0 6px}
+.crumbs span{background:var(--grid);border:1px solid var(--line);border-radius:6px;padding:3px 9px;font-size:14px;font-weight:500;white-space:nowrap}
+.crumbs i{font-style:normal;color:var(--mute)}
+.why{font-size:15px;color:var(--mute);border-left:4px solid var(--int);padding-left:12px;margin-top:12px}
+.warn{font-size:15px;background:var(--warn);border-radius:8px;padding:10px 12px;margin-top:12px}
+table{border-collapse:collapse;width:100%;font-size:14px;margin-top:12px}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--mute)}
+.sw{display:inline-block;width:22px;height:14px;border-radius:2px;vertical-align:middle;margin-right:6px;background:var(--bg)}
+.nav{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
+button.p{font:inherit;font-size:16px;min-height:44px;border-radius:8px;padding:0 18px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button.p.go{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
+button.p.on{outline:3px solid var(--int)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--int);outline-offset:2px}
+.demos{display:grid;gap:22px;margin-top:12px}
+.demo{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;grid-template-columns:minmax(0,17em) minmax(0,1fr);gap:18px}
+.ctl label{display:block;font-size:14px;font-weight:600}
+input[type=range]{width:100%;height:32px;accent-color:var(--int)}
+.fig{position:relative;height:220px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.small{font-size:14px;color:var(--mute)}
+.out{font:500 15px "IBM Plex Mono",monospace}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+@media(max-width:600px){table{font-size:13px}th,td{padding:5px 4px}}
+@media(max-width:780px){.lay{grid-template-columns:minmax(0,1fr)}.lay>div:first-child{order:2}.demo{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header class="band" style="padding-bottom:6px"><div class="wrap">
+<h1>Lab 6: state machine, errors and text files</h1>
+<p class="lead">Three tasks, 12 steps. New colours: an enum is blue like an integer but shows names; the error cluster wire is dark yellow; a file path wire is teal-blue. Each step names every terminal, its kind and its colour.</p>
+<div class="key">
+<span><i style="border:3px solid var(--int)"></i>thick border = control (input)</span>
+<span><i style="border:1.5px solid var(--int)"></i>thin border = indicator (output)</span>
+<span><i style="border:1px solid var(--int);background:var(--grid)"></i>no frame, value inside = constant</span>
+<span><i style="background:var(--int)"></i>blue integer</span><span><i style="background:var(--dbl)"></i>orange double</span><span><i style="background:var(--bool)"></i>green Boolean</span><span><i style="background:var(--str)"></i>pink string</span>
+</div>
+</div></header>
+
+<section class="band" style="padding-top:8px"><div class="wrap lay">
+<div><ol class="steps" id="list" aria-label="Steps"></ol></div>
+<div>
+ <div class="win"><div class="bar"><span id="wt"></span><span id="sn"></span></div><div class="scene bd" id="sc"></div></div>
+ <h2 id="st" style="margin-top:18px"></h2>
+ <div class="crumbs" id="cr"></div>
+ <p id="sd"></p>
+ <div class="warn" id="sx" hidden></div>
+ <table id="tt"><thead><tr><th>Terminal</th><th>Kind</th><th>Colour</th><th>How to get it</th></tr></thead><tbody></tbody></table>
+ <div class="why" id="sw"></div>
+ <div class="nav"><button class="p" id="prev">← Back</button><button class="p go" id="next">Done, next step →</button></div>
+</div>
+</div></section>
+
+<section class="band" style="background:var(--panel)"><div class="wrap">
+<h2>Run the state machine before you build it</h2>
+<div class="demos">
+ <div class="demo">
+  <div>
+   <h3>Parametry pomiaru</h3>
+   <div class="ctl"><label for="mf">Częstotliwość [Hz] (1–1000)</label><input id="mf" type="number" value="100" style="font:16px 'IBM Plex Mono';width:100%;min-height:40px;padding:4px 8px"></div>
+   <div class="ctl" style="margin-top:8px"><label for="mt">Czas pomiaru [s] (above 0, up to 3600)</label><input id="mt" type="number" value="10" style="font:16px 'IBM Plex Mono';width:100%;min-height:40px;padding:4px 8px"></div>
+   <div class="ctl" style="margin-top:8px"><label for="mn">Nazwa pliku</label><input id="mn" value="pomiar1" style="font:16px 'IBM Plex Mono';width:100%;min-height:40px;padding:4px 8px"></div>
+   <div class="seg" style="margin-top:10px"><button class="p go" id="bz">Zatwierdź</button><button class="p" id="bs">Zapisz</button><button class="p" id="bl">Wczytaj</button><button class="p" id="bc">Wyczyść</button><button class="p" id="bx">Stop</button></div>
+  </div>
+  <div>
+   <div style="display:flex;flex-wrap:wrap;gap:6px" id="sm"></div>
+   <div class="out" id="slog" style="margin-top:10px;min-height:3em"></div>
+   <div class="warn" id="serr" hidden></div>
+   <div class="small" style="margin-top:8px">Saved file (what Write to Text File produces)</div>
+   <pre id="sfile" style="background:var(--grid);padding:10px;border-radius:8px;min-height:4em;font:13px 'IBM Plex Mono';overflow-x:auto;margin:4px 0 0"></pre>
+  </div>
+ </div>
+</div>
+</div></section>
+<section class="band"><div class="wrap">
+<h2>Review question answers</h2>
+<p><b>1. Error cluster:</b> three elements: status (Boolean, True = error), code (I32) and source (string, where it happened). It passes through error in / error out terminals so functions run in order and skip work after an error.</p>
+<p><b>2. State machine:</b> a While Loop around a Case Structure, with the next state (an enum) kept in a shift register. Each case does one job and decides which state comes next.</p>
+<p><b>3. One Button Dialog / Two Button Dialog:</b> show a message box and wait for the user; One Button has only OK, Two Button returns which of two buttons (e.g. OK / Cancel) was pressed.</p>
+<p><b>4. Clearing a chosen error code:</b> Unbundle the error cluster, compare code with the one to ignore; if equal, pass Clear Errors (no error) on, otherwise the original error. LabVIEW 2021 also has Clear Specific Error.</p>
+<p><b>5. Find First Error / Merge Errors:</b> Merge Errors takes several error wires and returns the first one with an error (useful after parallel code). Find First Error checks an array of status values and returns the first error with its code and source.</p>
+</div></section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const K={i:'var(--int)',d:'var(--dbl)',b:'var(--bool)',s:'var(--str)',c:'var(--clu)',r:'var(--err)',e:'var(--int)',ad:'var(--dbl)',ai:'var(--int)',ab:'var(--bool)',as:'var(--str)'};
+const KN={i:'blue (integer)',d:'orange (double)',b:'green (Boolean)',s:'pink (string)',c:'brown or pink (cluster)',r:'dark yellow (error cluster)',e:'blue (enum)',ad:'orange, thick (DBL array)',ai:'blue, thick (integer array)',ab:'green, thick (Boolean array)',as:'pink, thick (string array)'};
+/* diagram primitives; every object: [type,x,y,label,dtype,text] */
+function obj(o,hi){const [t,x,y,l,k,tx]=o;const c=K[k]||'var(--fnl)';const H=hi?' class="hi"':'';
+ if(t==='loop'||t==='for'){return `<rect x="${x}" y="${y}" width="${o[3]}" height="${o[4]}" fill="none" stroke="var(--loop)" stroke-width="6"${H}/><text x="${x+4}" y="${y-6}">${o[5]}</text>`+(t==='loop'?`<rect x="${x+8}" y="${y+o[4]-26}" width="18" height="18" fill="var(--bg)" stroke="var(--int)"/><text x="${x+13}" y="${y+o[4]-12}" style="fill:var(--int)">i</text><circle cx="${x+o[3]-20}" cy="${y+o[4]-18}" r="8" fill="#c8102e"${H}/>`:`<rect x="${x+8}" y="${y+8}" width="18" height="18" fill="var(--bg)" stroke="var(--int)"/><text x="${x+12}" y="${y+22}" style="fill:var(--int)">N</text><rect x="${x+8}" y="${y+o[4]-26}" width="18" height="18" fill="var(--bg)" stroke="var(--int)"/><text x="${x+13}" y="${y+o[4]-12}" style="fill:var(--int)">i</text>`)}
+ if(t==='evt')return `<rect x="${x}" y="${y}" width="${o[3]}" height="${o[4]}" fill="none" stroke="var(--loop)" stroke-width="5" stroke-dasharray="10 3"${H}/><rect x="${x+o[3]/2-80}" y="${y-10}" width="160" height="20" fill="var(--bg)" stroke="var(--loop)"/><text x="${x+o[3]/2-74}" y="${y+5}">◂ ${o[5]} ▸</text><text x="${x+o[3]-22}" y="${y+18}">⌛</text>`;
+ if(t==='case')return `<rect x="${x}" y="${y}" width="${o[3]}" height="${o[4]}" fill="none" stroke="var(--loop)" stroke-width="5"${H}/><rect x="${x+o[3]/2-70}" y="${y-10}" width="140" height="20" fill="var(--bg)" stroke="var(--loop)"/><text x="${x+o[3]/2-64}" y="${y+5}">◂ ${o[5]} ▸</text><rect x="${x-6}" y="${y+o[4]/2-8}" width="12" height="16" fill="${K[o[6]]||'var(--bool)'}"/>`;
+ if(t==='ctl'||t==='ind')return `<rect x="${x}" y="${y}" width="44" height="26" rx="3" fill="var(--bg)" stroke="${c}" stroke-width="${t==='ctl'?3.5:1.5}"${H}/><text x="${x+7}" y="${y+18}" class="m" style="fill:${c}">${tx}</text><text x="${x-2}" y="${y-6}">${l}</text>`;
+ if(t==='const')return `<rect x="${x}" y="${y}" width="${Math.max(30,tx.length*8+12)}" height="22" fill="var(--grid)" stroke="${c}"${H}/><text x="${x+6}" y="${y+16}" class="m" style="fill:${c}">${tx}</text>`;
+ if(t==='fn')return `<rect x="${x}" y="${y}" width="${o[5]||40}" height="34" rx="3" fill="var(--fn)" stroke="var(--fnl)"${H}/><text x="${x+5}" y="${y+21}" style="font-size:12px">${l}</text>`;
+ if(t==='tri')return `<path d="M${x} ${y} L${x+34} ${y+16} L${x} ${y+32}Z" fill="var(--fn)" stroke="var(--fnl)"${H}/><text x="${x+4}" y="${y+21}" style="font-size:12px">${l}</text>`;
+ if(t==='sr')return `<rect x="${x}" y="${y}" width="14" height="16" fill="${c}"${H}/><path d="M${x+3} ${y+(l==='L'?5:11)} l4 ${l==='L'?6:-6} l4 ${l==='L'?-6:6}" stroke="#fff" fill="none"/>`;
+ if(t==='txt')return `<text x="${x}" y="${y}" style="fill:var(--mute)">${l}</text>`;
+ return ''}
+function draw(st){const objs=st.o,hi=st.h??-1;
+ const w=(st.w||[]).map(([d,k])=>`<path d="${d}" fill="none" stroke="${K[k]}" stroke-width="${k.length>1?5:(k==='s'||k==='d'||k==='c'||k==='r'?3:2)}"/>`).join('');
+ return `<svg viewBox="0 0 680 360">${w}${objs.map((o,k)=>obj(o,k===hi)).join('')}</svg>`}
+
+const LOOP=['loop',90,40,520,290,'While Loop'];
+const STOPc=['ctl',540,280,'stop','b','TF'];
+const PANEL=(items,hi)=>({fp:1,o:items,h:hi});
+
+const STAR=[1,2];K.p='#1d8a9a';KN.p='teal (path)';
+const L=['loop',60,40,580,300,'While Loop'];
+const SM=[L,['sr',53,180,'L','e'],['sr',633,180,'R','e'],['const',2,178,'','e','Init'],['case',120,80,460,240,'"Init", Default','e']];
+const SMw=[['M46 189 H53','e'],['M67 188 H114','e']];
+const S1o=SM.concat([['const',420,130,'','e','Wait']]);const S1w=SMw.concat([['M474 141 H600 V188 H633','e']]);
+const S2o=SM.concat([['evt',170,120,300,170,'"Zatwierdź": Value Change'],['const',330,180,'','e','Validate']]);S2o[4]=['case',120,80,460,240,'"Wait"','e'];
+const S2w=SMw.concat([['M410 191 H600 V188 H633','e']]);
+const S3o=SM.concat([['ctl',150,120,'Parametry pomiaru','c','▦'],['fn',230,110,'Unbundle by Name',0,120],['tri',380,110,'>0'],['tri',380,160,'≤1000'],['fn',450,140,'AND',0,40],['fn',510,140,'?:',0,36]]);S3o[4]=['case',120,80,460,240,'"Validate"','e'];
+const S3w=SMw.concat([['M194 133 H230','c'],['M350 120 H380','d'],['M350 135 H366 V176 H380','d'],['M414 126 H430 V150 H450','b'],['M414 176 H430 V164 H450','b'],['M490 157 H510','b'],['M546 157 H590 V188 H633','e']]);
+const S4o=SM.concat([['const',140,130,'','i','5000'],['fn',210,120,'Error Cluster From Code',0,150],['fn',390,120,'Simple Error Handler',0,140],['const',420,240,'','e','Wait']]);S4o[4]=['case',120,80,460,240,'"Error"','e'];
+const S4w=SMw.concat([['M180 141 H210','i'],['M360 137 H390','r'],['M474 251 H600 V188 H633','e']]);
+const S5o=SM.concat([['ctl',130,110,'Parametry pomiaru','c','▦'],['fn',200,100,'Format Into String',0,130],['fn',200,180,'Build Path',0,90],['fn',370,140,'Write to Text File',0,140],['ind',540,140,'error out','r','⚠']]);S5o[4]=['case',120,80,460,240,'"Save"','e'];
+const S5w=SMw.concat([['M174 123 H200','c'],['M330 117 H350 V150 H370','s'],['M290 197 H350 V165 H370','p'],['M510 157 H540','r']]);
+const S6o=SM.concat([['fn',140,150,'Read from Text File',0,140],['fn',300,150,'Scan From String',0,130],['fn',450,140,'Bundle by Name',0,110],['ind',590,250,'Parametry (local)','c','▦']]);S6o[4]=['case',120,80,460,240,'"Load"','e'];
+const S6w=SMw.concat([['M280 167 H300','s'],['M430 160 H450','d'],['M560 157 H570 V263 H590','c']]);
+const S=[
+[1,'Front panel: parameters, buttons, error out','Lab6_zad1.vi Front Panel',PANEL([['ctl',40,60,'Parametry pomiaru (cluster)','c','▦'],['ctl',40,160,'Zatwierdź','b','TF'],['ctl',140,160,'Wyczyść','b','TF'],['ctl',40,240,'Stop','b','TF'],['ind',320,60,'error out','r','⚠']],0),['Modern › Array, Matrix & Cluster › Cluster','inside: 2 Numeric Controls + 1 String Control','Boolean › OK Button ×2','Array, Matrix & Cluster › Error Out'],'New VI Lab6_zad1.vi. A cluster Parametry pomiaru holding Częstotliwość [Hz], Czas pomiaru [s] (numeric controls) and Nazwa pliku (string control). Two buttons, Zatwierdź and Wyczyść, a Stop button and an Error Out cluster indicator.',[['Parametry pomiaru','Control','c','Pink: mixed types (numbers and a string)'],['Zatwierdź, Wyczyść, Stop','Control','b','Mechanical action Latch when released'],['error out','Indicator','r','Modern › Array, Matrix & Cluster › Error Out']],'A cluster with a string inside is pink, not brown.'],
+[1,'Make the states enum a type definition','Lab6_states.ctl',{o:[['const',60,80,'','e','Init'],['txt',60,140,'Items: Init, Wait, Validate, Error, Save, Load, Stop'],['txt',60,180,'Right-click › Make Type Def., then right-click › Open Type Def. and save as Lab6_states.ctl'],['txt',60,220,'Every copy of the constant updates when you add a state']],h:0},['Programming › Numeric › Enum Constant','right-click › Edit Items','right-click › Make Type Def.'],'On the diagram place an Enum Constant, edit its items: Init, Wait, Validate, Error, Save, Load, Stop. Make it a type definition and save the .ctl file in the Lab6 folder.',[['states enum','Constant','e','Blue, shows names instead of numbers']],'Without the type def, adding a state later means editing every copy by hand.'],
+[1,'While Loop, Case Structure, shift register','Lab6_zad1.vi Block Diagram',{o:SM,w:SMw,h:4},['Structures › While Loop','Structures › Case Structure inside','border › Add Shift Register'],'Wrap a Case Structure in a While Loop. Add a shift register, initialise it with the enum (Init). Wire the left shift register to the case selector: the case labels become the enum names. Right-click the case frame › Add Case for Every Value.',[['Init','Constant','e','Copy of the type-def enum'],['shift register','Loop terminal','e','Blue'],['case selector','Selector','e','Blue; shows "Init", "Wait"…']],'This is the state machine skeleton: one case per state, next state in the shift register.'],
+[1,'Init state','Lab6_zad1.vi Block Diagram',{o:S1o,w:S1w,h:5},['right-click Parametry pomiaru terminal','Create › Invoke Node','Reinitialize to Default'],'In “Init”: reset the inputs (Invoke Node › Reinitialize to Default on the cluster), clear the error out (Clear Errors). Output the next state: a Wait enum constant to the right shift register.',[['Wait','Constant','e','Copy of the enum, set to Wait']],'Every case must wire the next state, or the tunnel goes hollow.'],
+[1,'Wait state with an Event Structure','Lab6_zad1.vi Block Diagram',{o:S2o,w:S2w,h:5},['Structures › Event Structure inside the "Wait" case','Edit Events: Zatwierdź › Value Change','Add Event Case for Wyczyść, Stop'],'In “Wait”, place an Event Structure. Zatwierdź › Value Change outputs Validate; Wyczyść outputs Init; Stop outputs Stop. Put each button terminal inside its own event case.',[['Zatwierdź','Control','b','Terminal inside its event case'],['Validate / Init / Stop','Constant','e','One enum per event case']],'The machine sleeps here until the user clicks; no CPU is used.'],
+[1,'Validate state','Lab6_zad1.vi Block Diagram',{o:S3o,w:S3w,h:10},['Cluster › Unbundle By Name','Comparison › Greater Than 0?, In Range and Coerce','Boolean › And','Comparison › Select'],'In “Validate”: Unbundle By Name. Check Częstotliwość is in 1…1000 (In Range and Coerce), Czas pomiaru > 0, and Nazwa pliku is not empty (Empty String? then Not). AND all checks. Select: True → Stop (Task 1) or Wait (Task 2), False → Error.',[['Parametry pomiaru','Control','c','Pink cluster'],['checks','Wire','b','Green'],['Select output','Wire','e','Blue enum']],'For Task 2 change the True branch to Wait so the user can press Zapisz afterwards.','Both Select inputs must be enum constants of the same type def, or the wire breaks.'],
+[1,'Error state','Lab6_zad1.vi Block Diagram',{o:S4o,w:S4w,h:6},['Dialog & User Interface › Error Cluster From Error Code','Dialog & User Interface › Simple Error Handler'],'In “Error”: Error Cluster From Error Code with a custom code (5000) and a message like “Invalid measurement parameters”. Simple Error Handler shows the dialog. Then Clear Errors and next state Wait.',[['5000','Constant','i','Custom codes 5000–9999 are free for users'],['error wire','Wire','r','Dark yellow'],['Wait','Constant','e','Next state']],'One Button Dialog with your own text works too; the manual asks you to know both.'],
+[1,'Stop state','Lab6_zad1.vi Block Diagram',{o:SM.slice(0,4).concat([['case',120,80,460,240,'"Stop"','e'],['const',420,260,'','b','T']]),w:SMw.concat([['M442 271 H600 V322 H612','b']]),h:5},['True constant','→ loop condition'],'In “Stop”: wire a True constant to the loop condition (use a tunnel; other cases send False). Run: enter bad data, Zatwierdź → error dialog; good data → the VI stops.',[['True','Constant','b','Green T'],['loop condition tunnel','Tunnel','b','False in every other case']],'Task 1 is done when invalid data shows the dialog and valid data stops the VI.'],
+[2,'Save state: write a .txt file','Lab6_zad2.vi Block Diagram',{o:S5o,w:S5w,h:8},['Strings › Format Into String','File I/O › Build Path','File I/O › Write to Text File'],'Save Lab6_zad1 as Lab6_zad2.vi. Add a Zapisz button and a Save event in Wait. In “Save”: Format Into String with format "Częstotliwość [Hz]: %.2f\\nCzas pomiaru [s]: %.2f\\n". Build Path: Default Data Directory + Nazwa pliku + ".txt". Write to Text File; error out to the indicator. Next state Wait.',[['format string','Constant','s','Pink, right-click › ‘\\’ Codes Display for \\n'],['path','Wire','p','Teal path wire'],['error out','Indicator','r','Dark yellow']],'Check the file in Documents › LabVIEW Data after saving.','If Nazwa pliku is used as a path directly you get error 7 (file not found). Build the path, do not wire a string.'],
+[3,'Load state: read it back','Lab6_zad3.vi Block Diagram',{o:S6o,w:S6w,h:6},['File I/O › Read from Text File','Strings › Scan From String','Cluster › Bundle By Name','right-click cluster › Create › Local Variable'],'Add a Wczytaj button and a Load event. In “Load”: Read from Text File, Scan From String with the same format, Bundle By Name into the cluster value, and write it through a Local Variable of Parametry pomiaru.',[['Read output','Wire','s','Pink text'],['Scan outputs','Wire','d','Orange numbers'],['local variable','Local, write','c','Pink cluster']],'Reading with the same format string you wrote with guarantees the values come back exactly.'],
+[3,'Test every path','Lab6_zad3.vi Front Panel',PANEL([['ctl',40,60,'Parametry pomiaru','c','▦'],['ctl',40,160,'Zatwierdź','b','TF'],['ctl',140,160,'Zapisz','b','TF'],['ctl',240,160,'Wczytaj','b','TF'],['ind',360,60,'error out','r','⚠']],0),['Run','bad data → Zatwierdź','good data → Zatwierdź → Zapisz','Wyczyść → Wczytaj'],'Try invalid values, then valid ones, save, clear, and load them back. Use Highlight Execution to watch the enum move between states.',[],'Use the simulator below to rehearse the same sequence.'],
+[3,'Save and screenshot for the report','Report',{o:[['txt',40,80,'Draw the state diagram: Init → Wait → Validate → Save/Error → Wait → Stop'],['txt',40,120,'Screenshot each case of the Case Structure (one per state)'],['txt',40,160,'Include the saved .txt file content']],h:-1},['File › Save All'],'Save all VIs and the type def, take screenshots of every state, and paste the saved file’s text into the report.',[],'A state diagram is the clearest “algorithm” figure for this lab.']];
+
+let cur=0,done=new Set();try{JSON.parse(localStorage.getItem('lab6Done')||'[]').forEach(x=>done.add(x))}catch(e){}
+function list(){let h='',last=0;S.forEach((s,k)=>{if(s[0]!==last){last=s[0];h+=`<li class="task">Task ${s[0]}${STAR.includes(s[0])?' *':''}</li>`}
+ h+=`<li class="${done.has(k)?'ok':''}"><button class="${k===cur?'cur':''}" data-k="${k}"><span class="b">${done.has(k)?'✓':k+1}</span><span>${s[1]}</span></button></li>`});$('list').innerHTML=h}
+function show(){const s=S[cur];$('wt').textContent=s[2];$('sn').textContent=`Step ${cur+1} of ${S.length}`;
+ $('sc').className='scene '+(s[3].fp?'fp':'bd');$('sc').innerHTML=draw(s[3]);
+ $('st').textContent=`${cur+1}. ${s[1]}`;$('cr').innerHTML=s[4].map(t=>`<span>${t}</span>`).join('<i>›</i>');$('sd').textContent=s[5];
+ const tb=$('tt').querySelector('tbody');tb.innerHTML=s[6].map(r=>`<tr><td><b>${r[0]}</b></td><td>${r[1]}</td><td style="white-space:nowrap"><span class="sw" style="border:${r[1]==='Control'?3:1.5}px solid ${K[r[2]]}"></span>${KN[r[2]]}</td><td>${r[3]}</td></tr>`).join('');
+ $('tt').hidden=!s[6].length;$('sw').textContent=s[7];$('sx').hidden=!s[8];$('sx').textContent=s[8]?'⚠ '+s[8]:'';
+ $('prev').disabled=cur===0;$('next').textContent=cur===S.length-1?'Finish':'Done, next step →';list()}
+$('list').addEventListener('click',e=>{const b=e.target.closest('button');if(b){cur=+b.dataset.k;show()}});
+$('prev').onclick=()=>{if(cur>0){cur--;show()}};
+$('next').onclick=()=>{done.add(cur);try{localStorage.setItem('lab6Done',JSON.stringify([...done]))}catch(e){}if(cur<S.length-1)cur++;show()};
+document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.key==='ArrowRight')$('next').click();if(e.key==='ArrowLeft')$('prev').click()});
+show();
+/* chart helper */
+function chart(s,series,lo,hi){const Wd=s.clientWidth,H=s.clientHeight,ml=30,mr=8,mt=10,mb=20,n=series[0].d.length;
+ const x=k=>ml+k*(Wd-ml-mr)/(n-1),y=v=>mt+(1-(v-lo)/(hi-lo))*(H-mt-mb);
+ let g=`<rect x="${ml}" y="${mt}" width="${Wd-ml-mr}" height="${H-mt-mb}" fill="#0b130b"/>`;
+ for(let v=lo;v<=hi+1e-9;v+=(hi-lo)/2)g+=`<text x="2" y="${y(v)+4}" style="font-size:12px">${+v.toFixed(1)}</text>`;
+ series.forEach(sr=>{g+=`<path d="${sr.d.map((v,k)=>(k?'L':'M')+x(k).toFixed(1)+' '+y(v).toFixed(1)).join('')}" fill="none" stroke="${sr.c}" stroke-width="2"/>`});s.innerHTML=g}
+
+const ST=['Init','Wait','Validate','Error','Save','Load','Stop'];let cur6='Init',file='',logs=[];
+function paint(){$('sm').innerHTML=ST.map(s=>`<span style="padding:6px 12px;border-radius:20px;border:2px solid ${s===cur6?'var(--int)':'var(--line)'};background:${s===cur6?'var(--int)':'var(--bg)'};color:${s===cur6?'#fff':'var(--ink)'};font-weight:600;font-size:14px">${s}</span>`).join('');$('slog').textContent=logs.slice(-4).join(' → ');$('sfile').textContent=file||'(nothing saved yet)'}
+function go(s,note){cur6=s;logs.push(s+(note?` (${note})`:''));paint()}
+function valid(){const f=parseFloat($('mf').value),t=parseFloat($('mt').value),n=$('mn').value.trim();const e=[];if(!(f>=1&&f<=1000))e.push('Częstotliwość must be 1–1000 Hz');if(!(t>0&&t<=3600))e.push('Czas pomiaru must be above 0 and up to 3600 s');if(!n)e.push('Nazwa pliku is empty');return e}
+let okd=false;
+$('bz').onclick=()=>{if(cur6!=='Wait')return;go('Validate');const e=valid();setTimeout(()=>{if(e.length){go('Error','code 5000');$('serr').hidden=false;$('serr').textContent='Error 5000: '+e.join('; ')+'. Click OK in the dialog, then fix the data.';setTimeout(()=>{go('Wait')},700)}else{$('serr').hidden=true;okd=true;go('Wait','valid, Zapisz enabled')}},400)};
+$('bs').onclick=()=>{if(cur6!=='Wait')return;if(!okd){logs.push('Zapisz ignored: confirm valid data first');paint();return}go('Save');const n=$('mn').value.trim();
+ file=`# ${n}.txt\nCzęstotliwość [Hz]: ${(+$('mf').value).toFixed(2)}\nCzas pomiaru [s]: ${(+$('mt').value).toFixed(2)}\n`;setTimeout(()=>go('Wait','saved'),400)};
+$('bl').onclick=()=>{if(cur6!=='Wait')return;go('Load');if(!file){logs.push('error 7: file not found');}else{const m=file.match(/: ([\d.]+)\n.*: ([\d.]+)/);$('mf').value=m[1];$('mt').value=m[2];$('mn').value=file.split('\n')[0].slice(2,-4)}setTimeout(()=>go('Wait'),400)};
+$('bc').onclick=()=>{if(cur6!=='Wait')return;go('Init');$('mf').value=0;$('mt').value=0;$('mn').value='';okd=false;$('serr').hidden=true;setTimeout(()=>go('Wait'),400)};
+$('bx').onclick=()=>{go('Stop','loop ends');setTimeout(()=>{logs=[];okd=false;go('Init','restart');setTimeout(()=>go('Wait'),400)},1500)};
+paint();setTimeout(()=>go('Wait'),500);
+
+}
+</script>
+</body>
+</html>
