@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab 4 walkthrough</title>
+<meta name="claude:search" content="A click-by-click interactive walkthrough of LabVIEW Lab 4: Event Structures with Mouse Enter events, clusters with Unbundle by Name, generating a sum of three sine waves into a Waveform Graph, building an FFT subVI with an icon and connector pane, and finding peak frequencies. Mock block diagrams with coloured wires, a terminal checklist per step, and a live signal and spectrum explorer.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning, a patient lab partner who names every terminal
+   IDEA the LabVIEW block diagram itself: white grid, loops as thick grey frames, wires coloured by data type
+   PICTURE a mock diagram per step that grows as you build, the next object ringed in yellow
+   COLOUR white diagram, grey panel #d6d6d6, ink #16181c; blue integer, orange double, green boolean, pink string
+   TYPE IBM Plex Sans 700 + Plex Sans, Plex Mono for values
+   LAYOUT laptop: step list left, diagram + instructions + terminal check right; phone: diagram first, list last */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121417);--ink:light-dark(#16181c,#e9ebee);--mute:light-dark(#5b6068,#a2a8b1);--panel:light-dark(#d6d6d6,#2a2d31);--panel2:light-dark(#c4c4c4,#383c41);--grid:light-dark(#eef1f5,#1b1e22);--line:light-dark(#d9dde3,#30343a);--int:light-dark(#1a4ad6,#6f96ff);--dbl:light-dark(#e06c00,#ff9a3d);--bool:light-dark(#0a8a2a,#3fcf68);--str:light-dark(#d4359b,#ff6cc4);--fn:light-dark(#fdf6d8,#3a3520);--fnl:light-dark(#8a7a2a,#c9b45a);--loop:light-dark(#8b8f96,#7b8088);--hi:#ffcc00;--warn:light-dark(#fff3cd,#3a3218);--clu:light-dark(#8b5a2b,#c98a50);--err:light-dark(#a08a00,#d8c040)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(22px,4vw,52px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,4.4vw,46px);line-height:1.05;letter-spacing:-.02em;margin:0 0 10px;text-wrap:balance}
+h2{font-size:clamp(24px,3vw,30px);line-height:1.1;margin:0 0 8px;text-wrap:balance}
+h3{font-size:18px;margin:0 0 6px}
+p{margin:0 0 12px;max-width:68ch}
+.lead{color:var(--mute);font-size:17px}
+.key{display:flex;flex-wrap:wrap;gap:10px 18px;margin-top:12px;font-size:14px}
+.key span{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.key i{display:inline-block;width:26px;height:18px;border-radius:3px;background:var(--bg)}
+.lay{display:grid;grid-template-columns:minmax(0,17em) minmax(0,1fr);gap:24px;align-items:start;margin-top:16px}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:3px}
+.steps button{width:100%;text-align:left;display:grid;grid-template-columns:28px minmax(0,1fr);gap:8px;align-items:center;min-height:44px;padding:5px 10px;border:1px solid transparent;border-radius:8px;background:none;color:var(--ink);font:inherit;font-size:15px;cursor:pointer}
+.steps button:hover{background:var(--grid)}
+.steps button.cur{border-color:var(--ink);background:var(--grid);font-weight:600}
+.steps .b{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;background:var(--grid);border:1px solid var(--line)}
+.steps .ok .b{background:var(--bool);color:#fff;border-color:var(--bool)}
+.task{font-size:13px;color:var(--mute);font-weight:600;margin:10px 0 2px 10px}
+.win{border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.bar{display:flex;justify-content:space-between;gap:8px;padding:7px 12px;font-size:13px;font-weight:600;background:var(--panel2);border-bottom:1px solid var(--line)}
+.scene{overflow-x:auto}
+.scene.bd{background:var(--bg);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:16px 16px}
+.scene.fp{background:var(--panel)}
+.scene svg{display:block;width:100%;min-width:620px;height:auto}
+svg text{font:13px "IBM Plex Sans",sans-serif;fill:var(--ink)}
+svg .m{font:500 12px "IBM Plex Mono",monospace}
+.hi{stroke:var(--hi)!important;stroke-width:4!important;animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{50%{stroke-opacity:.15}}
+@media(prefers-reduced-motion:reduce){.hi{animation:none}}
+.crumbs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:14px 0 6px}
+.crumbs span{background:var(--grid);border:1px solid var(--line);border-radius:6px;padding:3px 9px;font-size:14px;font-weight:500;white-space:nowrap}
+.crumbs i{font-style:normal;color:var(--mute)}
+.why{font-size:15px;color:var(--mute);border-left:4px solid var(--int);padding-left:12px;margin-top:12px}
+.warn{font-size:15px;background:var(--warn);border-radius:8px;padding:10px 12px;margin-top:12px}
+table{border-collapse:collapse;width:100%;font-size:14px;margin-top:12px}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--mute)}
+.sw{display:inline-block;width:22px;height:14px;border-radius:2px;vertical-align:middle;margin-right:6px;background:var(--bg)}
+.nav{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
+button.p{font:inherit;font-size:16px;min-height:44px;border-radius:8px;padding:0 18px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button.p.go{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
+button.p.on{outline:3px solid var(--int)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--int);outline-offset:2px}
+.demos{display:grid;gap:22px;margin-top:12px}
+.demo{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;grid-template-columns:minmax(0,17em) minmax(0,1fr);gap:18px}
+.ctl label{display:block;font-size:14px;font-weight:600}
+input[type=range]{width:100%;height:32px;accent-color:var(--int)}
+.fig{position:relative;height:220px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.small{font-size:14px;color:var(--mute)}
+.out{font:500 15px "IBM Plex Mono",monospace}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+@media(max-width:600px){table{font-size:13px}th,td{padding:5px 4px}}
+@media(max-width:780px){.lay{grid-template-columns:minmax(0,1fr)}.lay>div:first-child{order:2}.demo{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header class="band" style="padding-bottom:6px"><div class="wrap">
+<h1>Lab 4: events, clusters, subVIs and the FFT</h1>
+<p class="lead">Four tasks, 13 steps. New terminal colours here: a cluster wire is brown (all numbers) or pink (mixed types), a waveform wire is brown too, and an Event Structure has a dashed frame with an hourglass. Each step names every terminal, its kind and its colour.</p>
+<div class="key">
+<span><i style="border:3px solid var(--int)"></i>thick border = control (input)</span>
+<span><i style="border:1.5px solid var(--int)"></i>thin border = indicator (output)</span>
+<span><i style="border:1px solid var(--int);background:var(--grid)"></i>no frame, value inside = constant</span>
+<span><i style="background:var(--int)"></i>blue integer</span><span><i style="background:var(--dbl)"></i>orange double</span><span><i style="background:var(--bool)"></i>green Boolean</span><span><i style="background:var(--str)"></i>pink string</span>
+</div>
+</div></header>
+
+<section class="band" style="padding-top:8px"><div class="wrap lay">
+<div><ol class="steps" id="list" aria-label="Steps"></ol></div>
+<div>
+ <div class="win"><div class="bar"><span id="wt"></span><span id="sn"></span></div><div class="scene bd" id="sc"></div></div>
+ <h2 id="st" style="margin-top:18px"></h2>
+ <div class="crumbs" id="cr"></div>
+ <p id="sd"></p>
+ <div class="warn" id="sx" hidden></div>
+ <table id="tt"><thead><tr><th>Terminal</th><th>Kind</th><th>Colour</th><th>How to get it</th></tr></thead><tbody></tbody></table>
+ <div class="why" id="sw"></div>
+ <div class="nav"><button class="p" id="prev">← Back</button><button class="p go" id="next">Done, next step →</button></div>
+</div>
+</div></section>
+
+<section class="band" style="background:var(--panel)"><div class="wrap">
+<h2>Try the programs before you build them</h2>
+<div class="demos">
+ <div class="demo">
+  <div>
+   <h3>Task 1: hover to count</h3>
+   <p class="small">Move the mouse onto +1 or −1. Each Mouse Enter event runs its case once: the value changes by one per entry, not while you stay inside.</p>
+   <div class="seg"><div id="ep" tabindex="0" style="width:110px;height:90px;border-radius:8px;background:radial-gradient(#3b7a2a,#123d10);color:#fff;display:grid;place-items:center;font:700 26px 'IBM Plex Sans'">+1</div><div id="em" tabindex="0" style="width:110px;height:90px;border-radius:8px;background:radial-gradient(#3b7a2a,#123d10);color:#fff;display:grid;place-items:center;font:700 26px 'IBM Plex Sans'">−1</div></div>
+  </div>
+  <div><div class="small">Wynik (Value)</div><div class="out" id="ev" style="font-size:40px">0</div><div class="small" id="elog">Event log: waiting…</div></div>
+ </div>
+ <div class="demo">
+  <div>
+   <h3>Tasks 2 to 4: signal, spectrum, peaks</h3>
+   <div id="sp"></div>
+   <div class="ctl"><label for="st2">Czas pomiaru (time span): <span id="st2v">1.0</span> s</label><input type="range" id="st2" min="0.2" max="4" step="0.1" value="1"></div>
+   <p class="small">Sample interval dt = 1 ms. Frequency resolution df = 1 / time span, so a longer window separates close frequencies better.</p>
+  </div>
+  <div><div class="small">Waveform Graph: y(t)</div><div class="fig" style="height:170px"><svg id="sg"></svg></div><div class="small">Waveform Graph 2: amplitude spectrum (from your FFT subVI)</div><div class="fig" style="height:170px"><svg id="sf"></svg></div><div class="out" id="spk"></div></div>
+ </div>
+</div>
+</div></section>
+<section class="band"><div class="wrap">
+<h2>Review question answers</h2>
+<p><b>Event Structure:</b> waits until a user-interface event happens (Value Change, Mouse Enter, Key Down…) and runs only that event's case. Put it inside a While Loop, and put each control's terminal inside its own Value Change case so the value read is the new one.</p>
+<p><b>Cluster:</b> groups values of different types into one wire, like a struct. Bundle / Unbundle work by position; Bundle by Name / Unbundle by Name work by label and survive reordering.</p>
+<p><b>SubVI:</b> a VI used as a function inside another. It needs an icon and a connector pane: each terminal of the pane is linked to a control (input) or an indicator (output).</p>
+<p><b>FFT:</b> turns N time samples taken every dt into a spectrum with frequency step df = 1/(N·dt). The amplitude of a sine of amplitude A shows as a peak of height A at its frequency once you scale the magnitude by 2/N.</p>
+</div></section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const K={i:'var(--int)',d:'var(--dbl)',b:'var(--bool)',s:'var(--str)',c:'var(--clu)',r:'var(--err)',e:'var(--int)',ad:'var(--dbl)',ai:'var(--int)',ab:'var(--bool)',as:'var(--str)'};
+const KN={i:'blue (integer)',d:'orange (double)',b:'green (Boolean)',s:'pink (string)',c:'brown or pink (cluster)',r:'dark yellow (error cluster)',e:'blue (enum)',ad:'orange, thick (DBL array)',ai:'blue, thick (integer array)',ab:'green, thick (Boolean array)',as:'pink, thick (string array)'};
+/* diagram primitives; every object: [type,x,y,label,dtype,text] */
+function obj(o,hi){const [t,x,y,l,k,tx]=o;const c=K[k]||'var(--fnl)';const H=hi?' class="hi"':'';
+ if(t==='loop'||t==='for'){return `<rect x="${x}" y="${y}" width="${o[3]}" height="${o[4]}" fill="none" stroke="var(--loop)" stroke-width="6"${H}/><text x="${x+4}" y="${y-6}">${o[5]}</text>`+(t==='loop'?`<rect x="${x+8}" y="${y+o[4]-26}" width="18" height="18" fill="var(--bg)" stroke="var(--int)"/><text x="${x+13}" y="${y+o[4]-12}" style="fill:var(--int)">i</text><circle cx="${x+o[3]-20}" cy="${y+o[4]-18}" r="8" fill="#c8102e"${H}/>`:`<rect x="${x+8}" y="${y+8}" width="18" height="18" fill="var(--bg)" stroke="var(--int)"/><text x="${x+12}" y="${y+22}" style="fill:var(--int)">N</text><rect x="${x+8}" y="${y+o[4]-26}" width="18" height="18" fill="var(--bg)" stroke="var(--int)"/><text x="${x+13}" y="${y+o[4]-12}" style="fill:var(--int)">i</text>`)}
+ if(t==='evt')return `<rect x="${x}" y="${y}" width="${o[3]}" height="${o[4]}" fill="none" stroke="var(--loop)" stroke-width="5" stroke-dasharray="10 3"${H}/><rect x="${x+o[3]/2-80}" y="${y-10}" width="160" height="20" fill="var(--bg)" stroke="var(--loop)"/><text x="${x+o[3]/2-74}" y="${y+5}">◂ ${o[5]} ▸</text><text x="${x+o[3]-22}" y="${y+18}">⌛</text>`;
+ if(t==='case')return `<rect x="${x}" y="${y}" width="${o[3]}" height="${o[4]}" fill="none" stroke="var(--loop)" stroke-width="5"${H}/><rect x="${x+o[3]/2-70}" y="${y-10}" width="140" height="20" fill="var(--bg)" stroke="var(--loop)"/><text x="${x+o[3]/2-64}" y="${y+5}">◂ ${o[5]} ▸</text><rect x="${x-6}" y="${y+o[4]/2-8}" width="12" height="16" fill="${K[o[6]]||'var(--bool)'}"/>`;
+ if(t==='ctl'||t==='ind')return `<rect x="${x}" y="${y}" width="44" height="26" rx="3" fill="var(--bg)" stroke="${c}" stroke-width="${t==='ctl'?3.5:1.5}"${H}/><text x="${x+7}" y="${y+18}" class="m" style="fill:${c}">${tx}</text><text x="${x-2}" y="${y-6}">${l}</text>`;
+ if(t==='const')return `<rect x="${x}" y="${y}" width="${Math.max(30,tx.length*8+12)}" height="22" fill="var(--grid)" stroke="${c}"${H}/><text x="${x+6}" y="${y+16}" class="m" style="fill:${c}">${tx}</text>`;
+ if(t==='fn')return `<rect x="${x}" y="${y}" width="${o[5]||40}" height="34" rx="3" fill="var(--fn)" stroke="var(--fnl)"${H}/><text x="${x+5}" y="${y+21}" style="font-size:12px">${l}</text>`;
+ if(t==='tri')return `<path d="M${x} ${y} L${x+34} ${y+16} L${x} ${y+32}Z" fill="var(--fn)" stroke="var(--fnl)"${H}/><text x="${x+4}" y="${y+21}" style="font-size:12px">${l}</text>`;
+ if(t==='sr')return `<rect x="${x}" y="${y}" width="14" height="16" fill="${c}"${H}/><path d="M${x+3} ${y+(l==='L'?5:11)} l4 ${l==='L'?6:-6} l4 ${l==='L'?-6:6}" stroke="#fff" fill="none"/>`;
+ if(t==='txt')return `<text x="${x}" y="${y}" style="fill:var(--mute)">${l}</text>`;
+ return ''}
+function draw(st){const objs=st.o,hi=st.h??-1;
+ const w=(st.w||[]).map(([d,k])=>`<path d="${d}" fill="none" stroke="${K[k]}" stroke-width="${k.length>1?5:(k==='s'||k==='d'||k==='c'||k==='r'?3:2)}"/>`).join('');
+ return `<svg viewBox="0 0 680 360">${w}${objs.map((o,k)=>obj(o,k===hi)).join('')}</svg>`}
+
+const LOOP=['loop',90,40,520,290,'While Loop'];
+const STOPc=['ctl',540,280,'stop','b','TF'];
+const PANEL=(items,hi)=>({fp:1,o:items,h:hi});
+
+const STAR=[1,2,3];
+const L=['loop',60,40,580,300,'While Loop'];
+const ST=['ctl',560,300,'stop','b','TF'];
+const E1o=[L,ST,['evt',150,80,330,210,'[1] "+1": Mouse Enter'],['sr',53,200,'L','d'],['sr',633,200,'R','d'],['const',4,198,'','d','0'],['tri',280,192,'+1'],['ind',520,140,'Wynik','d','DBL']];
+const E1w=[['M28 209 H53','d'],['M67 208 H280','d'],['M314 208 H600 V208 H633','d'],['M500 208 V153 H520','d']];
+const E2o=[L,ST,['evt',150,80,330,210,'[3] "stop": Value Change'],['sr',53,200,'L','d'],['sr',633,200,'R','d'],['ctl',300,140,'stop','b','TF'],['ind',520,140,'Wynik','d','DBL']];
+const E2w=[['M67 208 H633','d'],['M344 153 H460 V313 H600','b'],['M500 208 V153 H520','d']];
+const C1o=[L,ST,['evt',110,80,500,230,'[1] "Cluster": Value Change'],['ctl',150,130,'Cluster','c','▦'],['fn',240,120,'Unbundle by Name',0,120],['tri',400,210,'÷'],['fn',470,206,'Round',0,50]];
+const C1w=[['M194 143 H240','c'],['M360 130 H380 V218 H400','d'],['M360 145 H370 V234 H400','d'],['M434 226 H470','d']];
+const C2o=[L,ST,['evt',100,70,530,250,'[1] "Cluster": Value Change'],['fn',120,120,'Unbundle',0,70],['for',220,110,240,170,'For Loop'],['fn',280,160,'Formula Node y=ΣA·sin(2πft)',0,150],['fn',490,170,'Build Waveform',0,100],['ind',520,270,'Waveform Graph','c','📈']];
+const C2w=[['M190 137 H280','d'],['M190 150 H228 V118 H228','i'],['M246 263 H260 V190 H280','i'],['M430 177 H460','d'],['M460 177 H490','ad'],['M590 187 H600 V260 H560 V283 H564','c']];
+const F1o=[['ctl',40,140,'Pomiar','c','⌇'],['fn',130,130,'Get Y, dt',0,80],['fn',260,110,'FFT',0,46],['fn',340,110,'|z|',0,40],['fn',410,110,'×2/N, ½',0,70],['tri',260,210,'1/(N·dt)'],['fn',500,160,'Build Waveform',0,100],['ind',620,170,'FFT','c','⌇']];
+const F1w=[['M84 153 H130','c'],['M210 140 H240 V127 H260','ad'],['M306 127 H340','ad'],['M380 127 H410','ad'],['M480 127 H490 V170 H500','ad'],['M210 160 H230 V226 H260','d'],['M294 226 H480 V190 H500','d'],['M600 177 H620','c']];
+const P1o=[['ctl',40,120,'FFT','c','⌇'],['fn',130,110,'Get Y, df',0,80],['fn',260,100,'Peak Detector',0,100],['ctl',150,220,'threshold','d','DBL'],['tri',400,150,'×'],['ind',500,150,'frequencies [Hz]','ad','[DBL]'],['ind',500,240,'amplitudes','ad','[DBL]']];
+const P1w=[['M84 133 H130','c'],['M210 120 H260','ad'],['M194 233 H240 V128 H260','d'],['M360 117 H380 V158 H400','ad'],['M210 140 H230 V180 H400','d'],['M434 166 H500','ad'],['M360 128 H440 V253 H500','ad']];
+const S=[
+[1,'Front panel: +1, −1 and the value','Lab4_zad1.vi Front Panel',PANEL([['ctl',60,70,'+1 (square LED)','b','TF'],['ctl',60,170,'−1 (square LED)','b','TF'],['ind',320,110,'Wynik','d','DBL'],['ctl',320,240,'stop','b','TF']],0),['Modern › Boolean › Square LED ×2','right-click › Change to Control','Numeric Indicator'],'New VI Lab4_zad1.vi. Place two Square LEDs, make them large, label them +1 and −1, and right-click › Change to Control. Add a Numeric Indicator named Wynik and a STOP button.',[['+1, −1','Control','b','Square LED, then Change to Control'],['Wynik','Indicator','d','Modern › Numeric › Numeric Indicator'],['stop','Control','b','Modern › Boolean › Stop Button']],'The LEDs are only targets for the mouse; their values are not used.'],
+[1,'While Loop, shift register, Event Structure','Lab4_zad1.vi Block Diagram',{o:E1o.slice(0,6),w:[E1w[0]],h:2},['Structures › While Loop','border › Add Shift Register','Structures › Event Structure (inside)'],'While Loop with a shift register initialised with 0 (right-click left SR › Create › Constant). Draw an Event Structure inside. Wire the shift register into the Event Structure and out to the right shift register.',[['0','Constant','d','Right-click left shift register › Create › Constant'],['shift register','Loop terminal','d','Orange DBL']],'Without a Timeout event the loop simply waits for user actions: no CPU wasted, no Wait (ms) needed.'],
+[1,'Mouse Enter on +1 adds one','Lab4_zad1.vi Block Diagram',{o:E1o,w:E1w,h:6},['right-click Event Structure border','Edit Events Handled by This Case','Event Sources: +1','Events: Mouse › Mouse Enter'],'Right-click the frame › Edit Events Handled by This Case. Choose +1 on the left and Mouse › Mouse Enter on the right. Inside: Increment on the value, out to the right shift register. Wire the shift register to Wynik outside the Event Structure.',[['Increment output','Wire','d','Orange'],['Wynik','Indicator','d','Inside the While Loop, outside the Event Structure']],'Right-click › Add Event Case, choose −1 › Mouse Enter, and use Decrement there.','In every other event case, wire the value straight across, or the output tunnel shows hollow and outputs 0.'],
+[1,'Stop event ends the loop','Lab4_zad1.vi Block Diagram',{o:E2o,w:E2w,h:5},['Add Event Case','stop › Value Change','drag stop terminal inside'],'Add one more case for stop › Value Change. Drag the stop terminal into this case and wire it to the loop condition. In the +1 and −1 cases, right-click the stop output tunnel › Create › Constant (False).',[['stop','Control','b','Terminal moved inside its own event case'],['False constants','Constant','b','Right-click the tunnel in other cases › Create › Constant']],'A latched STOP button must be read inside its Value Change case so the latch resets.'],
+[2,'A cluster of signal parameters','Lab4_zad2.vi Front Panel',PANEL([['ctl',60,70,'Parametry sygnału (cluster)','c','▦'],['ctl',60,170,'Okres p [s] (dt)','d','DBL'],['ctl',60,240,'Czas pomiaru [s]','d','DBL'],['ind',320,110,'Waveform Graph','c','📈'],['ctl',320,240,'stop','b','TF']],0),['Modern › Array, Matrix & Cluster › Cluster','drop Numeric Controls inside: A1, f1, A2, f2, A3, f3','+ dt and time span'],'New VI Lab4_zad2.vi. Place a Cluster shell and drop six Numeric Controls into it: A1, f1, A2, f2, A3, f3. Put dt (0.001) and Czas pomiaru (1) inside the same cluster so one Value Change event catches every edit. Add a Waveform Graph.',[['Cluster','Control','c','Cluster shell + numeric controls inside'],['Waveform Graph','Indicator','c','Modern › Graph › Waveform Graph']],'Your instructor’s version uses an array of (A, f) clusters inside one cluster; either works.','Dropping an indicator into a cluster shell makes the whole cluster an indicator. All elements must be controls.'],
+[2,'Unbundle by Name and find N','Lab4_zad2.vi Block Diagram',{o:C1o,w:C1w,h:4},['Cluster, Class & Variant › Unbundle By Name','Numeric › Divide','Numeric › Round To Nearest'],'While Loop with an Event Structure: Cluster › Value Change (also tick Timeout 0 or add a first run so it draws at start). Inside, Unbundle By Name; drag it taller to expose all elements, click each to pick a name. N = Round(Czas pomiaru ÷ dt).',[['Cluster','Control','c','Brown wire (all numeric)'],['Unbundled elements','Wire','d','Orange each'],['N','Wire','i','Round gives DBL; To Long Integer makes it blue I32']],'Unbundle By Name shows labels, so the diagram stays readable.'],
+[2,'Generate the samples in a For Loop','Lab4_zad2.vi Block Diagram',{o:C2o,w:C2w,h:5},['Structures › For Loop','Structures › Formula Node','Waveform › Build Waveform'],'For Loop with N. t = i × dt. Inside, a Formula Node: right-click › Add Input for t, A1, f1, A2, f2, A3, f3 and Add Output y. Type: y = A1*sin(2*pi*f1*t) + A2*sin(2*pi*f2*t) + A3*sin(2*pi*f3*t); The y array leaving the loop goes to Build Waveform (Y and dt), then Waveform Graph.',[['Formula Node inputs','Input','d','Orange'],['y out of loop','Wire','ad','Thick orange array'],['Build Waveform output','Wire','c','Brown waveform']],'The manual’s formula repeats f1 three times; it is a typo. Use f1, f2, f3.','pi works inside a Formula Node; every statement needs a semicolon.'],
+[3,'Make a new VI for the spectrum','Lab4_FFT.vi Front Panel',PANEL([['ctl',60,90,'Pomiar (waveform)','c','⌇'],['ind',320,90,'FFT (waveform)','c','⌇']],0),['Modern › I/O › Waveform ×2','right-click the second › Change to Indicator'],'New VI Lab4_FFT.vi. Place a Waveform control named Pomiar and a Waveform indicator named FFT (Modern › I/O › Waveform). These are the subVI’s input and output.',[['Pomiar','Control','c','Brown waveform control'],['FFT','Indicator','c','Brown waveform indicator']],'A subVI is a normal VI; its panel is the parameter list.'],
+[3,'Compute the amplitude spectrum','Lab4_FFT.vi Block Diagram',{o:F1o,w:F1w,h:2},['Waveform › Get Waveform Components','Signal Processing › Transforms › FFT','Complex › Complex To Polar'],'Get Waveform Components: Y and dt. Y → FFT → Complex To Polar (magnitude). Keep the first half (Array Subset, length N/2) and multiply by 2/N. df = 1 / (N × dt). Build Waveform with t0 = 0, dt = df, Y = magnitudes, and wire to FFT.',[['Y','Wire','ad','Thick orange'],['FFT output','Wire','ad','Complex array (also thick); after |z| it is DBL again'],['df','Wire','d','Orange']],'Using df as the waveform’s dt makes the graph’s x-axis read in Hz.','Ready-made alternative: Signal Processing › Waveform Measurements › FFT Spectrum (Mag-Phase).'],
+[3,'Icon and connector pane','Lab4_FFT.vi Front Panel',{o:[['txt',40,70,'Top-right of the front panel: right-click the icon › Show Connector'],['txt',40,110,'Click a left terminal of the pane, then click Pomiar  → input'],['txt',40,150,'Click a right terminal, then click FFT  → output'],['txt',40,190,'Double-click the icon to draw a label such as FFT'],['txt',40,230,'Ctrl+S to save']],h:-1},['right-click icon','Show Connector','click pane terminal','click control'],'Wire the connector pane: input on the left, output on the right. Edit the icon so you can recognise it. Save.',[['Pomiar','Control → input','c','Left side of pane'],['FFT','Indicator → output','c','Right side of pane']],'Inputs on the left, outputs on the right is the LabVIEW convention.'],
+[3,'Use the subVI in Task 2','Lab4_zad2.vi Block Diagram',{o:C2o.concat([['fn',470,90,'Lab4_FFT',0,70],['ind',560,80,'Graph 2','c','📈']]),w:C2w.concat([['M590 187 H600 V60 H460 V107 H470','c'],['M540 107 H550 V93 H560','c']]),h:8},['drag Lab4_FFT.vi from the Project Explorer onto the diagram'],'Drag Lab4_FFT.vi from the project onto Task 2’s diagram. Wire the waveform into it and its output to a second Waveform Graph (rename the x-axis Częstotliwość [Hz]).',[['Lab4_FFT','SubVI','c','Your icon'],['Graph 2','Indicator','c','Brown waveform']],'Change a value in the cluster: both graphs redraw, because everything sits in the Value Change event.'],
+[4,'Find the component frequencies','Lab4_zad4.vi Block Diagram',{o:P1o,w:P1w,h:2},['Signal Processing › Signal Operation › Peak Detector','Numeric › Multiply'],'Get Y and df from the spectrum. Peak Detector with a threshold (e.g. 0.2) returns peak locations (indices) and amplitudes. Locations × df = frequencies in Hz. Show both arrays.',[['threshold','Control','d','Numeric Control'],['frequencies [Hz]','Indicator','ad','Array of numeric indicators'],['amplitudes','Indicator','ad','Array of numeric indicators']],'Compare with the f1, f2, f3 you entered: that is your verification for the report.'],
+[4,'Save and screenshot for the report','Report',{o:[['txt',40,80,'Each task: flowchart · front panel + description · block diagram + description'],['txt',40,120,'Include the subVI’s icon, connector pane and diagram'],['txt',40,160,'Conclusions: df = 1/T, effect of time span on resolution']],h:-1},['File › Save All'],'Save all VIs (Lab4_zad1, Lab4_zad2, Lab4_FFT, Lab4_zad4) and take screenshots for the report.',[],'Starred tasks 1 to 3 are required; Task 4 is the extension.']];
+
+let cur=0,done=new Set();try{JSON.parse(localStorage.getItem('lab4Done')||'[]').forEach(x=>done.add(x))}catch(e){}
+function list(){let h='',last=0;S.forEach((s,k)=>{if(s[0]!==last){last=s[0];h+=`<li class="task">Task ${s[0]}${STAR.includes(s[0])?' *':''}</li>`}
+ h+=`<li class="${done.has(k)?'ok':''}"><button class="${k===cur?'cur':''}" data-k="${k}"><span class="b">${done.has(k)?'✓':k+1}</span><span>${s[1]}</span></button></li>`});$('list').innerHTML=h}
+function show(){const s=S[cur];$('wt').textContent=s[2];$('sn').textContent=`Step ${cur+1} of ${S.length}`;
+ $('sc').className='scene '+(s[3].fp?'fp':'bd');$('sc').innerHTML=draw(s[3]);
+ $('st').textContent=`${cur+1}. ${s[1]}`;$('cr').innerHTML=s[4].map(t=>`<span>${t}</span>`).join('<i>›</i>');$('sd').textContent=s[5];
+ const tb=$('tt').querySelector('tbody');tb.innerHTML=s[6].map(r=>`<tr><td><b>${r[0]}</b></td><td>${r[1]}</td><td style="white-space:nowrap"><span class="sw" style="border:${r[1]==='Control'?3:1.5}px solid ${K[r[2]]}"></span>${KN[r[2]]}</td><td>${r[3]}</td></tr>`).join('');
+ $('tt').hidden=!s[6].length;$('sw').textContent=s[7];$('sx').hidden=!s[8];$('sx').textContent=s[8]?'⚠ '+s[8]:'';
+ $('prev').disabled=cur===0;$('next').textContent=cur===S.length-1?'Finish':'Done, next step →';list()}
+$('list').addEventListener('click',e=>{const b=e.target.closest('button');if(b){cur=+b.dataset.k;show()}});
+$('prev').onclick=()=>{if(cur>0){cur--;show()}};
+$('next').onclick=()=>{done.add(cur);try{localStorage.setItem('lab4Done',JSON.stringify([...done]))}catch(e){}if(cur<S.length-1)cur++;show()};
+document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.key==='ArrowRight')$('next').click();if(e.key==='ArrowLeft')$('prev').click()});
+show();
+/* chart helper */
+function chart(s,series,lo,hi){const Wd=s.clientWidth,H=s.clientHeight,ml=30,mr=8,mt=10,mb=20,n=series[0].d.length;
+ const x=k=>ml+k*(Wd-ml-mr)/(n-1),y=v=>mt+(1-(v-lo)/(hi-lo))*(H-mt-mb);
+ let g=`<rect x="${ml}" y="${mt}" width="${Wd-ml-mr}" height="${H-mt-mb}" fill="#0b130b"/>`;
+ for(let v=lo;v<=hi+1e-9;v+=(hi-lo)/2)g+=`<text x="2" y="${y(v)+4}" style="font-size:12px">${+v.toFixed(1)}</text>`;
+ series.forEach(sr=>{g+=`<path d="${sr.d.map((v,k)=>(k?'L':'M')+x(k).toFixed(1)+' '+y(v).toFixed(1)).join('')}" fill="none" stroke="${sr.c}" stroke-width="2"/>`});s.innerHTML=g}
+
+/* demo: events */
+let ev=0,log=[];
+function hit(d,n){ev+=d;log.unshift(`[${n}] Mouse Enter → ${d>0?'+1':'−1'}`);log=log.slice(0,4);$('ev').textContent=ev;$('elog').textContent='Event log: '+log.join(' · ')}
+$('ep').addEventListener('pointerenter',()=>hit(1,1));$('em').addEventListener('pointerenter',()=>hit(-1,2));
+$('ep').addEventListener('focus',()=>hit(1,1));$('em').addEventListener('focus',()=>hit(-1,2));
+/* demo: signal + spectrum */
+const P=[['A1',1,0,3,0.1],['f1',5,1,100,1],['A2',0.5,0,3,0.1],['f2',20,1,100,1],['A3',0.8,0,3,0.1],['f3',45,1,100,1]];
+$('sp').innerHTML=P.map(p=>`<div class="ctl"><label for="p_${p[0]}">${p[0]}${p[0][0]==='f'?' [Hz]':''}: <span id="p_${p[0]}v">${p[1]}</span></label><input type="range" id="p_${p[0]}" min="${p[2]}" max="${p[3]}" step="${p[4]}" value="${p[1]}"></div>`).join('');
+function line(s,ys,x0,x1,lab){const Wd=s.clientWidth,H=s.clientHeight,ml=34,mr=8,mt=8,mb=20;const mx=Math.max(...ys.map(Math.abs),1e-9),mn=Math.min(...ys,0);
+ const X=k=>ml+k/(ys.length-1)*(Wd-ml-mr),Y=v=>mt+(1-(v-mn)/(mx-mn||1))*(H-mt-mb);
+ s.innerHTML=`<rect x="${ml}" y="${mt}" width="${Wd-ml-mr}" height="${H-mt-mb}" fill="#0b130b"/><text x="2" y="${mt+10}" style="font-size:12px">${mx.toFixed(1)}</text><text x="2" y="${H-mb}" style="font-size:12px">${mn.toFixed(1)}</text><text x="${ml}" y="${H-4}" style="font-size:12px">${x0}</text><text x="${Wd-mr}" y="${H-4}" text-anchor="end" style="font-size:12px">${x1}</text><path d="${ys.map((v,k)=>(k?'L':'M')+X(k).toFixed(1)+' '+Y(v).toFixed(1)).join('')}" fill="none" stroke="#7CFF7C" stroke-width="1.5"/>`}
+function sig(){const v={};P.forEach(p=>{v[p[0]]=+$('p_'+p[0]).value;$('p_'+p[0]+'v').textContent=v[p[0]]});const T=+$('st2').value;$('st2v').textContent=T.toFixed(1);
+ const dt=0.001,N=Math.round(T/dt),y=[];for(let i=0;i<N;i++){const t=i*dt;y.push(v.A1*Math.sin(2*Math.PI*v.f1*t)+v.A2*Math.sin(2*Math.PI*v.f2*t)+v.A3*Math.sin(2*Math.PI*v.f3*t))}
+ const step=Math.max(1,Math.floor(N/600));line($('sg'),y.filter((_,k)=>k%step===0),'0 s',T.toFixed(1)+' s');
+ const df=1/(N*dt),K=Math.min(Math.floor(N/2),Math.ceil(110/df)),mag=[];
+ for(let k=0;k<K;k++){let re=0,im=0;for(let i=0;i<N;i++){const a=2*Math.PI*k*i/N;re+=y[i]*Math.cos(a);im-=y[i]*Math.sin(a)}mag.push(2*Math.hypot(re,im)/N)}
+ line($('sf'),mag,'0 Hz',(K*df).toFixed(0)+' Hz');
+ const pk=[];for(let k=1;k<K-1;k++)if(mag[k]>0.2&&mag[k]>=mag[k-1]&&mag[k]>mag[k+1])pk.push(`${(k*df).toFixed(1)} Hz (A≈${mag[k].toFixed(2)})`);
+ $('spk').textContent=`df = ${df.toFixed(2)} Hz · Peak Detector (threshold 0.2): ${pk.join(', ')||'none'}`}
+let sgT=null;const sgQ=()=>{clearTimeout(sgT);sgT=setTimeout(sig,60)};
+P.forEach(p=>$('p_'+p[0]).addEventListener('input',sgQ));$('st2').addEventListener('input',sgQ);
+const roS=new ResizeObserver(sgQ);roS.observe($('sg'));
+
+}
+</script>
+</body>
+</html>
