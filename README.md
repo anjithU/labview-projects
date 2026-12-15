@@ -6,7 +6,7 @@ A collection of my LabVIEW laboratory projects.
 
 | Folder | Project | Description |
 |--------|---------|-------------|
-| [Lab 1](Lab%201/) | `Lab1_zad1.lvproj` | Lab 1 – task 1 ([interactive walkthrough](Lab%201/walkthrough.html)) |
+| [Lab 1](Lab%201/) | `Lab1_zad1.lvproj`, `Lab1_zad1.vi` … `Lab1_zad3.vi` | Project tree, controls and indicators, numeric range limits, switch-selected text ([interactive walkthrough](Lab%201/walkthrough.html)) |
 | [Lab 2](Lab%202/) | `Lab2_zad1.vi` … `Lab2_zad5.vi` | Loops, timing, shift registers, PWM, moving average ([interactive walkthrough](Lab%202/walkthrough.html)) |
 | [Lab 3](Lab%203/) | `Lab3_zad1.vi` … `Lab3_zad4.vi` | Arrays: nested For Loops, Delete From Array, Build Array, search ([interactive walkthrough](Lab%203/walkthrough.html)) |
 | [Lab 4](Lab%204/) | `Lab4_zad1.vi` … `Lab4_zad4.vi`, `Lab4_FFT.vi` (subVI) | Event Structure, clusters, subVI, FFT and peak detection ([interactive walkthrough](Lab%204/walkthrough.html)) |

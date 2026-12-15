@@ -12,7 +12,11 @@
 		<Property Name="server.vi.callsEnabled" Type="Bool">true</Property>
 		<Property Name="server.vi.propertiesEnabled" Type="Bool">true</Property>
 		<Property Name="specify.custom.address" Type="Bool">false</Property>
-		<Item Name="Untitled 1.vi" Type="VI" URL="../Untitled 1.vi"/>
+		<Item Name="Laboratorium 1" Type="Folder">
+			<Item Name="Lab1_zad1.vi" Type="VI" URL="../Lab1_zad1.vi"/>
+			<Item Name="Lab1_zad2.vi" Type="VI" URL="../Lab1_zad2.vi"/>
+			<Item Name="Lab1_zad3.vi" Type="VI" URL="../Lab1_zad3.vi"/>
+		</Item>
 		<Item Name="Dependencies" Type="Dependencies"/>
 		<Item Name="Build Specifications" Type="Build"/>
 	</Item>
