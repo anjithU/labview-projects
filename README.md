@@ -7,12 +7,12 @@ A collection of my LabVIEW laboratory projects.
 | Folder | Project | Description |
 |--------|---------|-------------|
 | [Lab 1](Lab%201/) | `Lab1_zad1.lvproj` | Lab 1 – task 1 ([interactive walkthrough](Lab%201/walkthrough.html)) |
-| [Lab 2](Lab%202/) | – | Loops, timing, shift registers, PWM, moving average ([interactive walkthrough](Lab%202/walkthrough.html)) |
-| [Lab 3](Lab%203/) | – | Arrays: nested For Loops, Delete From Array, Build Array, search ([interactive walkthrough](Lab%203/walkthrough.html)) |
-| [Lab 4](Lab%204/) | – | Event Structure, clusters, subVI, FFT and peak detection ([interactive walkthrough](Lab%204/walkthrough.html)) |
-| [Lab 5](Lab%205/) | – | Parallel loops, global variables, queues (producer/consumer) ([interactive walkthrough](Lab%205/walkthrough.html)) |
-| [Lab 6](Lab%206/) | – | State machine, error handling, saving and reading .txt files ([interactive walkthrough](Lab%206/walkthrough.html)) |
-| [Lab 7](Lab%207/) | – | References, Property and Invoke Nodes, settings subVI window ([interactive walkthrough](Lab%207/walkthrough.html)) |
+| [Lab 2](Lab%202/) | `Lab2_zad1.vi` … `Lab2_zad5.vi` | Loops, timing, shift registers, PWM, moving average ([interactive walkthrough](Lab%202/walkthrough.html)) |
+| [Lab 3](Lab%203/) | `Lab3_zad1.vi` … `Lab3_zad4.vi` | Arrays: nested For Loops, Delete From Array, Build Array, search ([interactive walkthrough](Lab%203/walkthrough.html)) |
+| [Lab 4](Lab%204/) | `Lab4_zad1.vi` … `Lab4_zad4.vi`, `Lab4_FFT.vi` (subVI) | Event Structure, clusters, subVI, FFT and peak detection ([interactive walkthrough](Lab%204/walkthrough.html)) |
+| [Lab 5](Lab%205/) | `Lab5_zad1.vi`, `Lab5_zad2.vi`, `Glob_Variable.vi` | Parallel loops, global variables, queues (producer/consumer) ([interactive walkthrough](Lab%205/walkthrough.html)) |
+| [Lab 6](Lab%206/) | `Lab6_zad1.vi` … `Lab6_zad3.vi` | State machine, error handling, saving and reading .txt files ([interactive walkthrough](Lab%206/walkthrough.html)) |
+| [Lab 7](Lab%207/) | `Lab7_zad1.vi`, `Lab7_config.vi` (settings subVI); `Lab7_zad2.vi` not built yet | References, Property and Invoke Nodes, settings subVI window ([interactive walkthrough](Lab%207/walkthrough.html)) |
 
 ## How to open
 
@@ -21,7 +21,7 @@ A collection of my LabVIEW laboratory projects.
    ```bash
    git clone https://github.com/anjithU/labview-projects.git
    ```
-3. Open the `.lvproj` file in the lab folder you want to run.
+3. Open the `.vi` file you want to run from its lab folder (Lab 1 also has a `.lvproj` project file). Keep each lab's files together: some VIs call a subVI or global variable from the same folder.
 
 ## Walkthroughs
 
